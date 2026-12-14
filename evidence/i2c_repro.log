@@ -1,0 +1,4 @@
+Read of write-only timeout register at 0xC asserted PREADY
+RX mode 01 entered TX START with a queued TX word
+TX mode 10 entered RX START after reset
+repro/i2c_repro.sv:58: $finish called at 240000 (1ps)

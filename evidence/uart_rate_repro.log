@@ -1,0 +1,7 @@
+ACK-disabled NOP emitted 5A
+R1 CR issued a read without the required separator
+R 1! issued a read before CR or LF
+Grant held across two payloads produced one write of 22
+Binary WRITE ACK launched before write strobe by 100 cycles
+Enabled NOP ACK was dropped during the four-byte text response
+repro/uart_rate_repro.sv:104: $finish called at 33340 (1s)
