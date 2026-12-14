@@ -2,6 +2,11 @@
 
 This handoff covers the supplied APB-to-I2C controller and the UART-to-bus parser. It combines the latest VC Formal results with the archived UART baseline and follow-up. All three UART packages contain byte-identical `uart_parser.v` and were checked at `AW=16`. The tests observe the parser’s byte and bus interfaces. The UART link itself is outside that test boundary. [RTL revision hashes](evidence/rtl_sha256.txt)
 
+## Benchmark sources
+
+- **APB-to-I2C** is `apb_to_i2c` from AssertLLM2, with top module `i2c`. All four tested RTL files match the benchmark's base sources byte for byte. [AssertLLM2 APB-to-I2C at the verified revision](https://github.com/hkust-zhiyao/AssertLLM2/tree/9c481ca98fa0a78f248fcf2022127ab80f1e02df/designs/COMMUNICATION_CONTROLLER/apb_to_i2c)
+- **UART-to-bus** is `uart` from the original AssertLLM repository. The tested `uart_parser.v` matches the benchmark source byte for byte. The parser was elaborated at `AW=16`. [AssertLLM UART at the verified revision](https://github.com/hkust-zhiyao/AssertLLM/tree/ffa78709657308d603f83e1434a34396b77a9631/rtl/uart)
+
 [Formal verification coverage and limits](COVERAGE.md)
 
 ## Reproduced functional issues
