@@ -1,0 +1,4310 @@
+meta:
+  design: apb_to_i2c
+  top: i2c
+  rtl_params: ''
+  rtl_filelist: [workspace path]
+  spec_files:
+  - [workspace path]
+  spec_markdown: [workspace path]
+  structure_graph: [workspace path]
+  generated_by: Stage 0, gemini-4-neon (thinking high), 2026-12-13T03-46-29, $2.26; see stage0/2026-12-13T03-46-29/
+  version: '4'
+  status: approved
+  approved_at: '2026-12-13T04:13:50+00:00'
+  approved_hash: df41ab5ba94d3acb
+  notes: ''
+summary:
+  text: 'i2c is an APB-connected I2C controller wrapper that bridges APB register and FIFO accesses to serial transfers on
+    bidirectional SDA and SCL lines (§1, §3). Under a single clock PCLK and active-low reset PRESETn, the top-level integrates
+    an APB interface/control block (apb), separate 32-bit transmit and receive FIFOs (fifo), and an internal I2C control core
+    (module_i2c) (§1, §5.1, §7). Software accesses four implemented APB addresses: 0x0000_0000 for 32-bit TX FIFO writes,
+    0x0000_0004 for 32-bit RX FIFO reads on PRDATA, 0x0000_0008 for 14-bit configuration register writes, and 0x0000_000C
+    for 14-bit timeout register writes (§3.1, §4.1). DATA_CONFIG_REG[1:0] selects operating mode (2''b00 idle, 2''b01 receive,
+    2''b10 transmit, 2''b11 error), DATA_CONFIG_REG[13:2] sets the programmable serial timing divisor, and TIMEOUT_TX guards
+    TX transfer start from idle (§4.1, §4.5). In transmit mode, TX FIFO words are serialized across START, control, address,
+    two data byte, acknowledge/NACK retry, and STOP phases before advancing the TX FIFO; in receive mode, SDA and SCL are
+    sampled across analogous phases to assemble 32-bit words intended for the RX FIFO and APB read path, while empty flags
+    propagate to INT_TX and INT_RX and internal ERROR propagates to PSLVERR (§4.2, §4.3, §4.4, §4.5).'
+blocks:
+- id: B1
+  name: I2C top-level wrapper
+  module: i2c
+  instance: i2c
+  role: Top-level APB-connected I2C controller wrapper integrating the APB block, TX and RX FIFOs, and internal I2C control
+    core, exposing APB, interrupt, line-enable, and bidirectional SDA/SCL interfaces.
+  source: §1, §3, §5.1
+- id: B2
+  name: APB interface/control block
+  module: apb
+  instance: DUT_APB
+  role: Decodes APB transfers at implemented addresses (0x0, 0x4, 0x8, 0xC), generates TX FIFO write and RX FIFO read strobes,
+    updates configuration and timeout registers, and drives APB read data, ready, error, and interrupt outputs.
+  source: §5.1, §5.2, §6.1
+- id: B3
+  name: TX FIFO
+  module: fifo
+  instance: DUT_FIFO_TX
+  role: 32-bit-wide pointer-based transmit buffer between the APB write path and the internal I2C TX control path.
+  source: §5.1, §5.3, §6.2
+- id: B4
+  name: RX FIFO
+  module: fifo
+  instance: DUT_FIFO_RX
+  role: 32-bit-wide pointer-based receive buffer between the internal I2C RX control path and the APB read path.
+  source: §5.1, §5.3, §6.2
+- id: B5
+  name: I2C control block
+  module: module_i2c
+  instance: DUT_I2C_INTERNAL_RX_TX
+  role: Executes TX and RX serial I2C protocol phases, interfaces with TX/RX FIFOs and APB-programmed configuration and timeout
+    controls, drives/monitors SDA and SCL, and generates line-enable, empty status, and error outputs.
+  source: §5.1, §5.4, §6.3
+clocks_resets:
+- id: CR1
+  name: PCLK
+  kind: clock
+  polarity: 'posedge (stated for apb and module_i2c; edge not explicitly stated for fifo clock port) '
+  scope: i2c, DUT_APB, DUT_FIFO_TX (port clock), DUT_FIFO_RX (port clock), DUT_I2C_INTERNAL_RX_TX
+  source: §3, §6.1, §6.2, §6.3, §7
+- id: CR2
+  name: PRESETn
+  kind: reset
+  polarity: 'active-low (PRESETn=0 asserts reset; synchronous vs asynchronous behavior not stated) '
+  scope: i2c, DUT_APB, DUT_I2C_INTERNAL_RX_TX; inverted to derive FIFO reset
+  source: §3, §4.6, §6.1, §6.3, §7
+- id: CR3
+  name: RESET_N
+  kind: reset
+  polarity: 'active-high (derived from !PRESETn; synchronous vs asynchronous behavior not stated) '
+  scope: 'DUT_FIFO_TX (port reset), DUT_FIFO_RX (port reset) '
+  source: §6.2, §7
+modes:
+- id: M1
+  name: Idle / no transfer start mode
+  encoding: DATA_CONFIG_REG[1:0] = 2'b00
+  source: §4.1
+- id: M2
+  name: Receive operation mode
+  encoding: DATA_CONFIG_REG[1:0] = 2'b01
+  source: §4.1, §4.4
+- id: M3
+  name: Transmit operation mode
+  encoding: DATA_CONFIG_REG[1:0] = 2'b10
+  source: §4.1, §4.3
+- id: M4
+  name: Error mode
+  encoding: DATA_CONFIG_REG[1:0] = 2'b11
+  source: §4.1, §4.5, §8
+- id: M5
+  name: Programmable timing divisor configuration
+  encoding: 'DATA_CONFIG_REG[13:2] (programmed via PWDATA[13:2] at APB address 0x0000_0008; exact divisor formula not stated) '
+  source: §4.1, §5.4
+- id: M6
+  name: Timeout configuration
+  encoding: 'TIMEOUT_TX[13:0] (programmed via PWDATA[13:0] at APB address 0x0000_000C) '
+  source: §4.1, §4.5, §5.4
+provenance:
+- id: P1
+  source: Specification documents (Inputs tab)
+  may: Behaviour, addresses, modes, phases, reset intent, status meaning, the open items the spec itself lists.
+  must_not: n/a
+- id: P2
+  source: Public protocol standards named in section 6 (General protocol rules)
+  may: Generic textbook protocol rules.
+  must_not: Anything that contradicts the specification.
+- id: P3
+  source: RTL, through pyslang (structure only)
+  may: Module, instance, port and internal signal names; directions; widths; parameter names; which port connects to which.
+  must_not: Assignments, if/case logic, state encodings, arithmetic, reset values, parameter values, timing, comments, simulation
+    or proof results.
+- id: P4
+  source: Mutation data
+  may: Nothing. Held back for scoring.
+  must_not: Everything.
+- id: P5
+  source: Internal reference plan
+  may: Nothing. It holds RTL-derived detail for scoring and triage.
+  must_not: 'Everything: never a spec document, curated fact, prompt or config input.'
+- id: P6
+  source: Extra context (Inputs tab)
+  may: Designer answers and notes; ranks below the specification.
+  must_not: RTL code, proof results or findings from reading the RTL.
+switches:
+- id: rtl_kg_mode
+  value: structure_only
+  note: Graph 2 keeps modules, ports, signals, widths and wiring only.
+- id: rag.enable_rtl
+  value: 'off'
+  note: No RTL chunks in retrieval.
+- id: facts.enabled
+  value: 'off'
+  note: No RTL-derived facts.
+- id: assumptions.enabled
+  value: 'off'
+  note: Assumptions come from the Vplan (section 12, written by Stage 0 call 3 and approved by you), not from AssertionForge's
+    own assumptions step, which reads RTL lines and comments.
+- id: rtl_comments.mode
+  value: 'off'
+  note: Source comments are RTL-side knowledge.
+- id: enable_context_enhancement
+  value: 'off'
+  note: Spec-only design.
+- id: stop_after_graph2 (first run)
+  value: 'on'
+  note: 'Read graph2_report.md before any LLM spend: no RTL values, sensible spec-to-RTL links.'
+rtl_names:
+- module: i2c
+  name: PCLK
+  kind: port
+  direction: input
+  width: '1'
+- module: i2c
+  name: PRESETn
+  kind: port
+  direction: input
+  width: '1'
+- module: i2c
+  name: PADDR
+  kind: port
+  direction: input
+  width: '31:0'
+- module: i2c
+  name: PWDATA
+  kind: port
+  direction: input
+  width: '31:0'
+- module: i2c
+  name: PWRITE
+  kind: port
+  direction: input
+  width: '1'
+- module: i2c
+  name: PSELx
+  kind: port
+  direction: input
+  width: '1'
+- module: i2c
+  name: PENABLE
+  kind: port
+  direction: input
+  width: '1'
+- module: i2c
+  name: PREADY
+  kind: port
+  direction: output
+  width: '1'
+- module: i2c
+  name: PSLVERR
+  kind: port
+  direction: output
+  width: '1'
+- module: i2c
+  name: INT_RX
+  kind: port
+  direction: output
+  width: '1'
+- module: i2c
+  name: INT_TX
+  kind: port
+  direction: output
+  width: '1'
+- module: i2c
+  name: PRDATA
+  kind: port
+  direction: output
+  width: '31:0'
+- module: i2c
+  name: SDA_ENABLE
+  kind: port
+  direction: output
+  width: '1'
+- module: i2c
+  name: SCL_ENABLE
+  kind: port
+  direction: output
+  width: '1'
+- module: i2c
+  name: SDA
+  kind: port
+  direction: inout
+  width: '1'
+- module: i2c
+  name: SCL
+  kind: port
+  direction: inout
+  width: '1'
+- module: i2c
+  name: RESET_N
+  kind: signal
+  direction: ''
+  width: '1'
+- module: i2c
+  name: TX_RD_EN
+  kind: signal
+  direction: ''
+  width: '1'
+- module: i2c
+  name: TX_F_EMPTY
+  kind: signal
+  direction: ''
+  width: '1'
+- module: i2c
+  name: TX_F_FULL
+  kind: signal
+  direction: ''
+  width: '1'
+- module: i2c
+  name: TX_DATA_IN
+  kind: signal
+  direction: ''
+  width: '31:0'
+- module: i2c
+  name: TX_DATA_OUT
+  kind: signal
+  direction: ''
+  width: '31:0'
+- module: i2c
+  name: TX_WRITE_ENA
+  kind: signal
+  direction: ''
+  width: '1'
+- module: i2c
+  name: RX_RD_EN
+  kind: signal
+  direction: ''
+  width: '1'
+- module: i2c
+  name: RX_F_EMPTY
+  kind: signal
+  direction: ''
+  width: '1'
+- module: i2c
+  name: RX_F_FULL
+  kind: signal
+  direction: ''
+  width: '1'
+- module: i2c
+  name: RX_DATA_IN
+  kind: signal
+  direction: ''
+  width: '31:0'
+- module: i2c
+  name: RX_DATA_OUT
+  kind: signal
+  direction: ''
+  width: '31:0'
+- module: i2c
+  name: RX_WRITE_ENA
+  kind: signal
+  direction: ''
+  width: '1'
+- module: i2c
+  name: REGISTER_CONFIG
+  kind: signal
+  direction: ''
+  width: '13:0'
+- module: i2c
+  name: TIMEOUT_CONFIG
+  kind: signal
+  direction: ''
+  width: '13:0'
+- module: i2c
+  name: error
+  kind: signal
+  direction: ''
+  width: '1'
+- module: i2c
+  name: tx_empty
+  kind: signal
+  direction: ''
+  width: '1'
+- module: i2c
+  name: rx_empty
+  kind: signal
+  direction: ''
+  width: '1'
+- module: i2c
+  name: w_full
+  kind: signal
+  direction: ''
+  width: '1'
+- module: fifo
+  name: clock
+  kind: port
+  direction: input
+  width: '1'
+- module: fifo
+  name: reset
+  kind: port
+  direction: input
+  width: '1'
+- module: fifo
+  name: wr_en
+  kind: port
+  direction: input
+  width: '1'
+- module: fifo
+  name: rd_en
+  kind: port
+  direction: input
+  width: '1'
+- module: fifo
+  name: data_in
+  kind: port
+  direction: input
+  width: '31:0'
+- module: fifo
+  name: f_full
+  kind: port
+  direction: output
+  width: '1'
+- module: fifo
+  name: f_empty
+  kind: port
+  direction: output
+  width: '1'
+- module: fifo
+  name: data_out
+  kind: port
+  direction: output
+  width: '31:0'
+- module: fifo
+  name: mem
+  kind: signal
+  direction: ''
+  width: '1'
+- module: fifo
+  name: wr_ptr
+  kind: signal
+  direction: ''
+  width: '3:0'
+- module: fifo
+  name: rd_ptr
+  kind: signal
+  direction: ''
+  width: '3:0'
+- module: fifo
+  name: counter
+  kind: signal
+  direction: ''
+  width: '3:0'
+- module: fifo
+  name: wr
+  kind: signal
+  direction: ''
+  width: '3:0'
+- module: fifo
+  name: rd
+  kind: signal
+  direction: ''
+  width: '3:0'
+- module: fifo
+  name: w_counter
+  kind: signal
+  direction: ''
+  width: '3:0'
+- module: fifo
+  name: AWIDTH
+  kind: parameter
+  direction: ''
+  width: ''
+- module: fifo
+  name: DWIDTH
+  kind: parameter
+  direction: ''
+  width: ''
+- module: apb
+  name: PCLK
+  kind: port
+  direction: input
+  width: '1'
+- module: apb
+  name: PRESETn
+  kind: port
+  direction: input
+  width: '1'
+- module: apb
+  name: PSELx
+  kind: port
+  direction: input
+  width: '1'
+- module: apb
+  name: PWRITE
+  kind: port
+  direction: input
+  width: '1'
+- module: apb
+  name: PENABLE
+  kind: port
+  direction: input
+  width: '1'
+- module: apb
+  name: PADDR
+  kind: port
+  direction: input
+  width: '31:0'
+- module: apb
+  name: PWDATA
+  kind: port
+  direction: input
+  width: '31:0'
+- module: apb
+  name: READ_DATA_ON_RX
+  kind: port
+  direction: input
+  width: '31:0'
+- module: apb
+  name: ERROR
+  kind: port
+  direction: input
+  width: '1'
+- module: apb
+  name: TX_EMPTY
+  kind: port
+  direction: input
+  width: '1'
+- module: apb
+  name: RX_EMPTY
+  kind: port
+  direction: input
+  width: '1'
+- module: apb
+  name: PRDATA
+  kind: port
+  direction: output
+  width: '31:0'
+- module: apb
+  name: INTERNAL_I2C_REGISTER_CONFIG
+  kind: port
+  direction: output
+  width: '13:0'
+- module: apb
+  name: INTERNAL_I2C_REGISTER_TIMEOUT
+  kind: port
+  direction: output
+  width: '13:0'
+- module: apb
+  name: WRITE_DATA_ON_TX
+  kind: port
+  direction: output
+  width: '31:0'
+- module: apb
+  name: WR_ENA
+  kind: port
+  direction: output
+  width: '1'
+- module: apb
+  name: RD_ENA
+  kind: port
+  direction: output
+  width: '1'
+- module: apb
+  name: PREADY
+  kind: port
+  direction: output
+  width: '1'
+- module: apb
+  name: PSLVERR
+  kind: port
+  direction: output
+  width: '1'
+- module: apb
+  name: INT_RX
+  kind: port
+  direction: output
+  width: '1'
+- module: apb
+  name: INT_TX
+  kind: port
+  direction: output
+  width: '1'
+- module: module_i2c
+  name: PCLK
+  kind: port
+  direction: input
+  width: '1'
+- module: module_i2c
+  name: PRESETn
+  kind: port
+  direction: input
+  width: '1'
+- module: module_i2c
+  name: fifo_tx_f_full
+  kind: port
+  direction: input
+  width: '1'
+- module: module_i2c
+  name: fifo_tx_f_empty
+  kind: port
+  direction: input
+  width: '1'
+- module: module_i2c
+  name: fifo_tx_data_out
+  kind: port
+  direction: input
+  width: '31:0'
+- module: module_i2c
+  name: fifo_rx_f_full
+  kind: port
+  direction: input
+  width: '1'
+- module: module_i2c
+  name: fifo_rx_f_empty
+  kind: port
+  direction: input
+  width: '1'
+- module: module_i2c
+  name: fifo_rx_wr_en
+  kind: port
+  direction: output
+  width: '1'
+- module: module_i2c
+  name: fifo_rx_data_in
+  kind: port
+  direction: output
+  width: '31:0'
+- module: module_i2c
+  name: DATA_CONFIG_REG
+  kind: port
+  direction: input
+  width: '13:0'
+- module: module_i2c
+  name: TIMEOUT_TX
+  kind: port
+  direction: input
+  width: '13:0'
+- module: module_i2c
+  name: fifo_tx_rd_en
+  kind: port
+  direction: output
+  width: '1'
+- module: module_i2c
+  name: TX_EMPTY
+  kind: port
+  direction: output
+  width: '1'
+- module: module_i2c
+  name: RX_EMPTY
+  kind: port
+  direction: output
+  width: '1'
+- module: module_i2c
+  name: ERROR
+  kind: port
+  direction: output
+  width: '1'
+- module: module_i2c
+  name: ENABLE_SDA
+  kind: port
+  direction: output
+  width: '1'
+- module: module_i2c
+  name: ENABLE_SCL
+  kind: port
+  direction: output
+  width: '1'
+- module: module_i2c
+  name: SDA
+  kind: port
+  direction: inout
+  width: '1'
+- module: module_i2c
+  name: SCL
+  kind: port
+  direction: inout
+  width: '1'
+- module: module_i2c
+  name: count_tx
+  kind: signal
+  direction: ''
+  width: '1:0'
+- module: module_i2c
+  name: count_rx
+  kind: signal
+  direction: ''
+  width: '1:0'
+- module: module_i2c
+  name: count_send_data
+  kind: signal
+  direction: ''
+  width: '11:0'
+- module: module_i2c
+  name: count_receive_data
+  kind: signal
+  direction: ''
+  width: '11:0'
+- module: module_i2c
+  name: count_timeout
+  kind: signal
+  direction: ''
+  width: '11:0'
+- module: module_i2c
+  name: BR_CLK_O
+  kind: signal
+  direction: ''
+  width: '1'
+- module: module_i2c
+  name: SDA_OUT
+  kind: signal
+  direction: ''
+  width: '1'
+- module: module_i2c
+  name: BR_CLK_O_RX
+  kind: signal
+  direction: ''
+  width: '1'
+- module: module_i2c
+  name: SDA_OUT_RX
+  kind: signal
+  direction: ''
+  width: '1'
+- module: module_i2c
+  name: RESPONSE
+  kind: signal
+  direction: ''
+  width: '1'
+- module: module_i2c
+  name: state_tx
+  kind: signal
+  direction: ''
+  width: '5:0'
+- module: module_i2c
+  name: next_state_tx
+  kind: signal
+  direction: ''
+  width: '5:0'
+- module: module_i2c
+  name: state_rx
+  kind: signal
+  direction: ''
+  width: '5:0'
+- module: module_i2c
+  name: next_state_rx
+  kind: signal
+  direction: ''
+  width: '5:0'
+- module: module_i2c
+  name: AWIDTH
+  kind: parameter
+  direction: ''
+  width: ''
+- module: module_i2c
+  name: DWIDTH
+  kind: parameter
+  direction: ''
+  width: ''
+instances:
+- id: DUT_FIFO_TX
+  module: fifo
+  parent: i2c
+  note: ''
+- id: DUT_FIFO_RX
+  module: fifo
+  parent: i2c
+  note: ''
+- id: DUT_APB
+  module: apb
+  parent: i2c
+  note: ''
+- id: DUT_I2C_INTERNAL_RX_TX
+  module: module_i2c
+  parent: i2c
+  note: ''
+spec_terms:
+- id: ST1
+  term: APB front end / APB interface/control block
+  rtl:
+  - DUT_APB
+  confidence: high
+  source: §1, §5.1, §6.1
+- id: ST2
+  term: TX FIFO / transmit FIFO
+  rtl:
+  - DUT_FIFO_TX
+  confidence: high
+  source: §1, §5.1, §6.2
+- id: ST3
+  term: RX FIFO / receive FIFO
+  rtl:
+  - DUT_FIFO_RX
+  confidence: high
+  source: §1, §5.1, §6.2
+- id: ST4
+  term: internal I2C control block / I2C core
+  rtl:
+  - DUT_I2C_INTERNAL_RX_TX
+  confidence: high
+  source: §1, §5.1, §6.3
+- id: ST5
+  term: configuration register
+  rtl:
+  - DUT_APB.INTERNAL_I2C_REGISTER_CONFIG
+  - REGISTER_CONFIG
+  - DUT_I2C_INTERNAL_RX_TX.DATA_CONFIG_REG
+  confidence: high
+  source: §3.1, §4.1, §5.2, §6.1, §6.3
+- id: ST6
+  term: timeout register
+  rtl:
+  - DUT_APB.INTERNAL_I2C_REGISTER_TIMEOUT
+  - TIMEOUT_CONFIG
+  - DUT_I2C_INTERNAL_RX_TX.TIMEOUT_TX
+  confidence: high
+  source: §3.1, §4.1, §4.5, §5.2, §6.1, §6.3
+- id: ST7
+  term: TX FIFO write enable
+  rtl:
+  - DUT_APB.WR_ENA
+  - TX_WRITE_ENA
+  - DUT_FIFO_TX.wr_en
+  confidence: high
+  source: §3.1, §5.2, §6.1, §6.2
+- id: ST8
+  term: RX FIFO read enable
+  rtl:
+  - DUT_APB.RD_ENA
+  - RX_RD_EN
+  - DUT_FIFO_RX.rd_en
+  confidence: high
+  source: §3.1, §4.2, §5.2, §6.1, §6.2
+- id: ST9
+  term: TX FIFO read-enable / TX FIFO pop control
+  rtl:
+  - DUT_I2C_INTERNAL_RX_TX.fifo_tx_rd_en
+  - TX_RD_EN
+  - DUT_FIFO_TX.rd_en
+  confidence: high
+  source: §4.3, §6.2, §6.3
+- id: ST10
+  term: RX FIFO push control
+  rtl:
+  - DUT_I2C_INTERNAL_RX_TX.fifo_rx_wr_en
+  - RX_WRITE_ENA
+  - DUT_FIFO_RX.wr_en
+  confidence: high
+  source: §6.2, §6.3, §8
+- id: ST11
+  term: TX FIFO input path
+  rtl:
+  - DUT_APB.WRITE_DATA_ON_TX
+  - TX_DATA_IN
+  - DUT_FIFO_TX.data_in
+  confidence: high
+  source: §3.1, §6.1, §6.2
+- id: ST12
+  term: TX FIFO read data path
+  rtl:
+  - DUT_FIFO_TX.data_out
+  - TX_DATA_OUT
+  - DUT_I2C_INTERNAL_RX_TX.fifo_tx_data_out
+  confidence: high
+  source: §6.2, §6.3
+- id: ST13
+  term: assembled RX word / RX FIFO input path
+  rtl:
+  - DUT_I2C_INTERNAL_RX_TX.fifo_rx_data_in
+  - RX_DATA_IN
+  - DUT_FIFO_RX.data_in
+  confidence: high
+  source: §4.4, §6.2, §6.3
+- id: ST14
+  term: RX FIFO output bus / RX data path
+  rtl:
+  - DUT_FIFO_RX.data_out
+  - RX_DATA_OUT
+  - DUT_APB.READ_DATA_ON_RX
+  confidence: high
+  source: §3, §3.1, §5.2, §6.1, §6.2
+- id: ST15
+  term: internal I2C error status
+  rtl:
+  - DUT_I2C_INTERNAL_RX_TX.ERROR
+  - error
+  - DUT_APB.ERROR
+  confidence: high
+  source: §3, §4.1, §4.5, §6.1, §6.3
+- id: ST16
+  term: internal TX_EMPTY status
+  rtl:
+  - DUT_I2C_INTERNAL_RX_TX.TX_EMPTY
+  - tx_empty
+  - DUT_APB.TX_EMPTY
+  confidence: high
+  source: §3, §4.5, §6.1, §6.3
+- id: ST17
+  term: internal RX_EMPTY status
+  rtl:
+  - DUT_I2C_INTERNAL_RX_TX.RX_EMPTY
+  - rx_empty
+  - DUT_APB.RX_EMPTY
+  confidence: high
+  source: §3, §4.5, §6.1, §6.3
+- id: ST18
+  term: TX FIFO empty status
+  rtl:
+  - DUT_FIFO_TX.f_empty
+  - TX_F_EMPTY
+  - DUT_I2C_INTERNAL_RX_TX.fifo_tx_f_empty
+  confidence: high
+  source: §5.3, §6.2, §6.3
+- id: ST19
+  term: TX FIFO full status
+  rtl:
+  - DUT_FIFO_TX.f_full
+  - w_full
+  - TX_F_FULL
+  - DUT_I2C_INTERNAL_RX_TX.fifo_tx_f_full
+  confidence: medium
+  source: §5.3, §6.2, §6.3
+- id: ST20
+  term: RX FIFO empty status
+  rtl:
+  - DUT_FIFO_RX.f_empty
+  - RX_F_EMPTY
+  - DUT_I2C_INTERNAL_RX_TX.fifo_rx_f_empty
+  confidence: high
+  source: §5.3, §6.2, §6.3
+- id: ST21
+  term: RX FIFO full status
+  rtl:
+  - DUT_FIFO_RX.f_full
+  - RX_F_FULL
+  - DUT_I2C_INTERNAL_RX_TX.fifo_rx_f_full
+  confidence: high
+  source: §5.3, §6.2, §6.3
+- id: ST22
+  term: internal active-high FIFO reset
+  rtl:
+  - RESET_N
+  - DUT_FIFO_TX.reset
+  - DUT_FIFO_RX.reset
+  confidence: high
+  source: §6.2, §7
+- id: ST23
+  term: SDA drive-control / line-control output
+  rtl:
+  - SDA_ENABLE
+  - DUT_I2C_INTERNAL_RX_TX.ENABLE_SDA
+  confidence: high
+  source: §3, §5.4, §6.3
+- id: ST24
+  term: SCL drive-control / line-control output
+  rtl:
+  - SCL_ENABLE
+  - DUT_I2C_INTERNAL_RX_TX.ENABLE_SCL
+  confidence: high
+  source: §3, §5.4, §6.3
+- id: ST25
+  term: TX state machine
+  rtl:
+  - DUT_I2C_INTERNAL_RX_TX.state_tx
+  - DUT_I2C_INTERNAL_RX_TX.next_state_tx
+  confidence: medium
+  source: §4.3, §5.4
+- id: ST26
+  term: RX state machine
+  rtl:
+  - DUT_I2C_INTERNAL_RX_TX.state_rx
+  - DUT_I2C_INTERNAL_RX_TX.next_state_rx
+  confidence: medium
+  source: §4.4, §5.4
+- id: ST27
+  term: mode selection bits
+  rtl:
+  - DUT_I2C_INTERNAL_RX_TX.DATA_CONFIG_REG[1:0]
+  - REGISTER_CONFIG[1:0]
+  confidence: high
+  source: §4.1, §4.3, §4.4, §4.5
+- id: ST28
+  term: programmable timing divisor
+  rtl:
+  - DUT_I2C_INTERNAL_RX_TX.DATA_CONFIG_REG[13:2]
+  - REGISTER_CONFIG[13:2]
+  confidence: high
+  source: §4.1, §5.4
+- id: ST29
+  term: FIFO write pointer
+  rtl:
+  - DUT_FIFO_TX.wr_ptr
+  - DUT_FIFO_RX.wr_ptr
+  confidence: high
+  source: §5.3
+- id: ST30
+  term: FIFO read pointer
+  rtl:
+  - DUT_FIFO_TX.rd_ptr
+  - DUT_FIFO_RX.rd_ptr
+  confidence: high
+  source: §5.3
+- id: ST31
+  term: FIFO occupancy counter
+  rtl:
+  - DUT_FIFO_TX.counter
+  - DUT_FIFO_RX.counter
+  confidence: high
+  source: §5.3
+- id: ST32
+  term: timing counters
+  rtl:
+  - DUT_I2C_INTERNAL_RX_TX.count_send_data
+  - DUT_I2C_INTERNAL_RX_TX.count_receive_data
+  confidence: high
+  source: §5.4
+- id: ST33
+  term: byte-group progression counters
+  rtl:
+  - DUT_I2C_INTERNAL_RX_TX.count_tx
+  - DUT_I2C_INTERNAL_RX_TX.count_rx
+  confidence: high
+  source: §5.4
+- id: ST34
+  term: acknowledge capture
+  rtl:
+  - DUT_I2C_INTERNAL_RX_TX.RESPONSE
+  confidence: high
+  source: §5.4
+- id: ST35
+  term: timeout counter
+  rtl:
+  - DUT_I2C_INTERNAL_RX_TX.count_timeout
+  confidence: high
+  source: §4.5, §5.4
+allowed_names:
+- id: PCLK
+  group: top_port
+  note: Top-level clock input
+- id: PRESETn
+  group: top_port
+  note: Top-level active-low reset input
+- id: PADDR
+  group: top_port
+  note: Top-level 32-bit APB address input
+- id: PWDATA
+  group: top_port
+  note: Top-level 32-bit APB write data input
+- id: PWRITE
+  group: top_port
+  note: 'Top-level APB direction input (1 write, 0 read) '
+- id: PSELx
+  group: top_port
+  note: Top-level APB peripheral select input
+- id: PENABLE
+  group: top_port
+  note: Top-level APB enable phase input
+- id: PREADY
+  group: top_port
+  note: Top-level APB ready output
+- id: PSLVERR
+  group: top_port
+  note: Top-level APB slave error output
+- id: INT_RX
+  group: top_port
+  note: Top-level RX status interrupt output
+- id: INT_TX
+  group: top_port
+  note: Top-level TX status interrupt output
+- id: PRDATA
+  group: top_port
+  note: Top-level 32-bit APB read data output
+- id: SDA_ENABLE
+  group: top_port
+  note: Top-level SDA drive-control output
+- id: SCL_ENABLE
+  group: top_port
+  note: Top-level SCL drive-control output
+- id: SDA
+  group: top_port
+  note: Top-level bidirectional I2C serial data line
+- id: SCL
+  group: top_port
+  note: Top-level bidirectional I2C serial clock line
+- id: RESET_N
+  group: top_wire
+  note: 'Top-level internal active-high reset wire to FIFOs (!PRESETn) '
+- id: TX_RD_EN
+  group: top_wire
+  note: Top-level wire from module_i2c fifo_tx_rd_en to TX FIFO rd_en
+- id: TX_F_EMPTY
+  group: top_wire
+  note: Top-level wire from TX FIFO f_empty to module_i2c fifo_tx_f_empty
+- id: TX_F_FULL
+  group: top_wire
+  note: Top-level wire driving module_i2c fifo_tx_f_full
+- id: w_full
+  group: top_wire
+  note: Top-level wire driven by TX FIFO f_full
+- id: TX_DATA_IN
+  group: top_wire
+  note: Top-level 32-bit wire from apb WRITE_DATA_ON_TX to TX FIFO data_in
+- id: TX_DATA_OUT
+  group: top_wire
+  note: Top-level 32-bit wire from TX FIFO data_out to module_i2c fifo_tx_data_out
+- id: TX_WRITE_ENA
+  group: top_wire
+  note: Top-level wire from apb WR_ENA to TX FIFO wr_en
+- id: RX_RD_EN
+  group: top_wire
+  note: Top-level wire from apb RD_ENA to RX FIFO rd_en
+- id: RX_F_EMPTY
+  group: top_wire
+  note: Top-level wire from RX FIFO f_empty to module_i2c fifo_rx_f_empty
+- id: RX_F_FULL
+  group: top_wire
+  note: Top-level wire from RX FIFO f_full to module_i2c fifo_rx_f_full
+- id: RX_DATA_IN
+  group: top_wire
+  note: Top-level 32-bit wire from module_i2c fifo_rx_data_in to RX FIFO data_in
+- id: RX_DATA_OUT
+  group: top_wire
+  note: Top-level 32-bit wire from RX FIFO data_out to apb READ_DATA_ON_RX
+- id: RX_WRITE_ENA
+  group: top_wire
+  note: Top-level wire from module_i2c fifo_rx_wr_en to RX FIFO wr_en
+- id: REGISTER_CONFIG
+  group: top_wire
+  note: Top-level 14-bit wire carrying configuration register from apb to module_i2c
+- id: TIMEOUT_CONFIG
+  group: top_wire
+  note: Top-level 14-bit wire carrying timeout register from apb to module_i2c
+- id: error
+  group: top_wire
+  note: Top-level wire carrying ERROR from module_i2c to apb
+- id: tx_empty
+  group: top_wire
+  note: Top-level wire carrying TX_EMPTY from module_i2c to apb
+- id: rx_empty
+  group: top_wire
+  note: Top-level wire carrying RX_EMPTY from module_i2c to apb
+- id: i2c
+  group: module
+  note: Top-level RTL module
+- id: apb
+  group: module
+  note: APB interface/control submodule
+- id: fifo
+  group: module
+  note: Pointer-based FIFO submodule
+- id: module_i2c
+  group: module
+  note: Internal I2C control submodule
+- id: DUT_APB
+  group: instance
+  note: Instance of apb in i2c
+- id: DUT_FIFO_TX
+  group: instance
+  note: TX FIFO instance of fifo in i2c
+- id: DUT_FIFO_RX
+  group: instance
+  note: RX FIFO instance of fifo in i2c
+- id: DUT_I2C_INTERNAL_RX_TX
+  group: instance
+  note: Instance of module_i2c in i2c
+- id: DUT_APB.WR_ENA
+  group: submodule_signal
+  note: TX FIFO write strobe output of DUT_APB
+- id: DUT_APB.RD_ENA
+  group: submodule_signal
+  note: RX FIFO read strobe output of DUT_APB
+- id: DUT_APB.WRITE_DATA_ON_TX
+  group: submodule_signal
+  note: TX FIFO write data output of DUT_APB
+- id: DUT_APB.READ_DATA_ON_RX
+  group: submodule_signal
+  note: RX FIFO read data input of DUT_APB
+- id: DUT_APB.INTERNAL_I2C_REGISTER_CONFIG
+  group: submodule_signal
+  note: 14-bit configuration register output of DUT_APB
+- id: DUT_APB.INTERNAL_I2C_REGISTER_TIMEOUT
+  group: submodule_signal
+  note: 14-bit timeout register output of DUT_APB
+- id: DUT_APB.ERROR
+  group: submodule_signal
+  note: Internal error status input of DUT_APB
+- id: DUT_APB.TX_EMPTY
+  group: submodule_signal
+  note: Internal TX empty status input of DUT_APB
+- id: DUT_APB.RX_EMPTY
+  group: submodule_signal
+  note: Internal RX empty status input of DUT_APB
+- id: DUT_FIFO_TX.clock
+  group: submodule_signal
+  note: Clock input of DUT_FIFO_TX
+- id: DUT_FIFO_TX.reset
+  group: submodule_signal
+  note: Active-high reset input of DUT_FIFO_TX
+- id: DUT_FIFO_TX.wr_en
+  group: submodule_signal
+  note: Write enable input of DUT_FIFO_TX
+- id: DUT_FIFO_TX.rd_en
+  group: submodule_signal
+  note: Read enable input of DUT_FIFO_TX
+- id: DUT_FIFO_TX.data_in
+  group: submodule_signal
+  note: 32-bit write data input of DUT_FIFO_TX
+- id: DUT_FIFO_TX.data_out
+  group: submodule_signal
+  note: 32-bit read data output of DUT_FIFO_TX
+- id: DUT_FIFO_TX.f_full
+  group: submodule_signal
+  note: Full flag output of DUT_FIFO_TX
+- id: DUT_FIFO_TX.f_empty
+  group: submodule_signal
+  note: Empty flag output of DUT_FIFO_TX
+- id: DUT_FIFO_TX.wr_ptr
+  group: submodule_signal
+  note: 4-bit write pointer internal to DUT_FIFO_TX
+- id: DUT_FIFO_TX.rd_ptr
+  group: submodule_signal
+  note: 4-bit read pointer internal to DUT_FIFO_TX
+- id: DUT_FIFO_TX.counter
+  group: submodule_signal
+  note: 4-bit occupancy counter internal to DUT_FIFO_TX
+- id: DUT_FIFO_TX.mem
+  group: submodule_signal
+  note: Memory array internal to DUT_FIFO_TX
+- id: DUT_FIFO_RX.clock
+  group: submodule_signal
+  note: Clock input of DUT_FIFO_RX
+- id: DUT_FIFO_RX.reset
+  group: submodule_signal
+  note: Active-high reset input of DUT_FIFO_RX
+- id: DUT_FIFO_RX.wr_en
+  group: submodule_signal
+  note: Write enable input of DUT_FIFO_RX
+- id: DUT_FIFO_RX.rd_en
+  group: submodule_signal
+  note: Read enable input of DUT_FIFO_RX
+- id: DUT_FIFO_RX.data_in
+  group: submodule_signal
+  note: 32-bit write data input of DUT_FIFO_RX
+- id: DUT_FIFO_RX.data_out
+  group: submodule_signal
+  note: 32-bit read data output of DUT_FIFO_RX
+- id: DUT_FIFO_RX.f_full
+  group: submodule_signal
+  note: Full flag output of DUT_FIFO_RX
+- id: DUT_FIFO_RX.f_empty
+  group: submodule_signal
+  note: Empty flag output of DUT_FIFO_RX
+- id: DUT_FIFO_RX.wr_ptr
+  group: submodule_signal
+  note: 4-bit write pointer internal to DUT_FIFO_RX
+- id: DUT_FIFO_RX.rd_ptr
+  group: submodule_signal
+  note: 4-bit read pointer internal to DUT_FIFO_RX
+- id: DUT_FIFO_RX.counter
+  group: submodule_signal
+  note: 4-bit occupancy counter internal to DUT_FIFO_RX
+- id: DUT_FIFO_RX.mem
+  group: submodule_signal
+  note: Memory array internal to DUT_FIFO_RX
+- id: DUT_I2C_INTERNAL_RX_TX.DATA_CONFIG_REG
+  group: submodule_signal
+  note: 14-bit configuration register input of DUT_I2C_INTERNAL_RX_TX
+- id: DUT_I2C_INTERNAL_RX_TX.TIMEOUT_TX
+  group: submodule_signal
+  note: 14-bit timeout input of DUT_I2C_INTERNAL_RX_TX
+- id: DUT_I2C_INTERNAL_RX_TX.fifo_tx_f_full
+  group: submodule_signal
+  note: TX FIFO full input of DUT_I2C_INTERNAL_RX_TX
+- id: DUT_I2C_INTERNAL_RX_TX.fifo_tx_f_empty
+  group: submodule_signal
+  note: TX FIFO empty input of DUT_I2C_INTERNAL_RX_TX
+- id: DUT_I2C_INTERNAL_RX_TX.fifo_tx_data_out
+  group: submodule_signal
+  note: 32-bit TX FIFO read data input of DUT_I2C_INTERNAL_RX_TX
+- id: DUT_I2C_INTERNAL_RX_TX.fifo_tx_rd_en
+  group: submodule_signal
+  note: TX FIFO read enable output of DUT_I2C_INTERNAL_RX_TX
+- id: DUT_I2C_INTERNAL_RX_TX.fifo_rx_f_full
+  group: submodule_signal
+  note: RX FIFO full input of DUT_I2C_INTERNAL_RX_TX
+- id: DUT_I2C_INTERNAL_RX_TX.fifo_rx_f_empty
+  group: submodule_signal
+  note: RX FIFO empty input of DUT_I2C_INTERNAL_RX_TX
+- id: DUT_I2C_INTERNAL_RX_TX.fifo_rx_data_in
+  group: submodule_signal
+  note: 32-bit assembled RX word output of DUT_I2C_INTERNAL_RX_TX
+- id: DUT_I2C_INTERNAL_RX_TX.fifo_rx_wr_en
+  group: submodule_signal
+  note: RX FIFO write enable output of DUT_I2C_INTERNAL_RX_TX
+- id: DUT_I2C_INTERNAL_RX_TX.TX_EMPTY
+  group: submodule_signal
+  note: TX empty status output of DUT_I2C_INTERNAL_RX_TX
+- id: DUT_I2C_INTERNAL_RX_TX.RX_EMPTY
+  group: submodule_signal
+  note: RX empty status output of DUT_I2C_INTERNAL_RX_TX
+- id: DUT_I2C_INTERNAL_RX_TX.ERROR
+  group: submodule_signal
+  note: Error status output of DUT_I2C_INTERNAL_RX_TX
+- id: DUT_I2C_INTERNAL_RX_TX.ENABLE_SDA
+  group: submodule_signal
+  note: SDA drive-control output of DUT_I2C_INTERNAL_RX_TX
+- id: DUT_I2C_INTERNAL_RX_TX.ENABLE_SCL
+  group: submodule_signal
+  note: SCL drive-control output of DUT_I2C_INTERNAL_RX_TX
+- id: DUT_I2C_INTERNAL_RX_TX.count_send_data
+  group: submodule_signal
+  note: 12-bit TX timing counter in DUT_I2C_INTERNAL_RX_TX
+- id: DUT_I2C_INTERNAL_RX_TX.count_receive_data
+  group: submodule_signal
+  note: 12-bit RX timing counter in DUT_I2C_INTERNAL_RX_TX
+- id: DUT_I2C_INTERNAL_RX_TX.count_tx
+  group: submodule_signal
+  note: 2-bit TX byte-group progression counter in DUT_I2C_INTERNAL_RX_TX
+- id: DUT_I2C_INTERNAL_RX_TX.count_rx
+  group: submodule_signal
+  note: 2-bit RX byte-group progression counter in DUT_I2C_INTERNAL_RX_TX
+- id: DUT_I2C_INTERNAL_RX_TX.RESPONSE
+  group: submodule_signal
+  note: 1-bit acknowledge capture signal in DUT_I2C_INTERNAL_RX_TX
+- id: DUT_I2C_INTERNAL_RX_TX.count_timeout
+  group: submodule_signal
+  note: 12-bit TX idle timeout counter in DUT_I2C_INTERNAL_RX_TX
+- id: DUT_I2C_INTERNAL_RX_TX.state_tx
+  group: submodule_signal
+  note: 6-bit TX state register in DUT_I2C_INTERNAL_RX_TX
+- id: DUT_I2C_INTERNAL_RX_TX.next_state_tx
+  group: submodule_signal
+  note: 6-bit TX next-state signal in DUT_I2C_INTERNAL_RX_TX
+- id: DUT_I2C_INTERNAL_RX_TX.state_rx
+  group: submodule_signal
+  note: 6-bit RX state register in DUT_I2C_INTERNAL_RX_TX
+- id: DUT_I2C_INTERNAL_RX_TX.next_state_rx
+  group: submodule_signal
+  note: 6-bit RX next-state signal in DUT_I2C_INTERNAL_RX_TX
+- id: IDLE
+  group: state_or_phase
+  note: name only; numeric code unknown
+- id: START
+  group: state_or_phase
+  note: name only; numeric code unknown
+- id: CONTROLIN_*
+  group: state_or_phase
+  note: name only; numeric code unknown
+- id: ADDRESS_*
+  group: state_or_phase
+  note: name only; numeric code unknown
+- id: DATA0_*
+  group: state_or_phase
+  note: name only; numeric code unknown
+- id: DATA1_*
+  group: state_or_phase
+  note: name only; numeric code unknown
+- id: NACK
+  group: state_or_phase
+  note: name only; numeric code unknown
+- id: STOP
+  group: state_or_phase
+  note: name only; numeric code unknown
+- id: TX mode
+  group: mode
+  note: DATA_CONFIG_REG[1:0] = 2'b10
+- id: RX mode
+  group: mode
+  note: DATA_CONFIG_REG[1:0] = 2'b01
+- id: IDLE mode
+  group: mode
+  note: DATA_CONFIG_REG[1:0] = 2'b00
+- id: ERROR mode
+  group: mode
+  note: DATA_CONFIG_REG[1:0] = 2'b11
+- id: APB write
+  group: operation
+  note: PWRITE = 1
+- id: APB read
+  group: operation
+  note: PWRITE = 0
+- id: ACK
+  group: operation
+  note: name only; exact SDA polarity not stated in spec
+- id: NACK response
+  group: operation
+  note: name only; exact SDA polarity not stated in spec
+facts:
+- id: F1
+  text: APB accesses are accepted when PSELx=1, PENABLE=1, and PADDR selects one of the implemented locations (0x0, 0x4, 0x8,
+    0xC); under these conditions PREADY is combinationally asserted.
+  signals:
+  - PSELx
+  - PENABLE
+  - PADDR
+  - PREADY
+  source: §3, §3.1, §5.2
+  trust: high
+- id: F2
+  text: 'PWRITE specifies APB transfer direction: 1 for write and 0 for read.'
+  signals:
+  - PWRITE
+  source: §3
+  trust: high
+- id: F3
+  text: An APB write (PWRITE=1) to address 0x0000_0000 (0x0) with PSELx=1 and PENABLE=1 combinationally asserts TX FIFO write
+    enable (DUT_APB.WR_ENA / TX_WRITE_ENA) and transfers 32-bit PWDATA to the TX FIFO input path (DUT_APB.WRITE_DATA_ON_TX
+    / TX_DATA_IN) to push one 32-bit entry to DUT_FIFO_TX.
+  signals:
+  - PADDR
+  - PWRITE
+  - PSELx
+  - PENABLE
+  - PWDATA
+  - DUT_APB.WR_ENA
+  - TX_WRITE_ENA
+  - DUT_APB.WRITE_DATA_ON_TX
+  - TX_DATA_IN
+  - DUT_FIFO_TX.wr_en
+  - DUT_FIFO_TX.data_in
+  source: §3.1, §4.1, §4.2, §5.2
+  trust: high
+- id: F4
+  text: An APB read (PWRITE=0) at address 0x0000_0004 (0x4) with PSELx=1 and PENABLE=1 combinationally asserts RX FIFO read
+    enable (DUT_APB.RD_ENA / RX_RD_EN) and returns RX FIFO output path data on PRDATA.
+  signals:
+  - PADDR
+  - PWRITE
+  - PSELx
+  - PENABLE
+  - PRDATA
+  - DUT_APB.RD_ENA
+  - RX_RD_EN
+  - DUT_FIFO_RX.rd_en
+  - DUT_FIFO_RX.data_out
+  - RX_DATA_OUT
+  - DUT_APB.READ_DATA_ON_RX
+  source: §3, §3.1, §4.1, §4.2, §5.2
+  trust: high
+- id: F5
+  text: PRDATA is sourced from DUT_APB.READ_DATA_ON_RX (RX_DATA_OUT / DUT_FIFO_RX.data_out); software should sample PRDATA
+    for valid RX FIFO reads (PADDR=0x4, read transfer accepted).
+  signals:
+  - PRDATA
+  - DUT_APB.READ_DATA_ON_RX
+  - RX_DATA_OUT
+  - DUT_FIFO_RX.data_out
+  - PADDR
+  - PWRITE
+  - PSELx
+  - PENABLE
+  - PREADY
+  source: §3, §3.1, §5.2
+  trust: high
+- id: F6
+  text: An APB write (PWRITE=1) to address 0x0000_0008 (0x8) with PSELx=1 and PENABLE=1 updates the 14-bit I2C configuration
+    register (DUT_APB.INTERNAL_I2C_REGISTER_CONFIG / REGISTER_CONFIG / DUT_I2C_INTERNAL_RX_TX.DATA_CONFIG_REG) with PWDATA[13:0]
+    on PCLK.
+  signals:
+  - PCLK
+  - PADDR
+  - PWRITE
+  - PSELx
+  - PENABLE
+  - PWDATA
+  - DUT_APB.INTERNAL_I2C_REGISTER_CONFIG
+  - REGISTER_CONFIG
+  - DUT_I2C_INTERNAL_RX_TX.DATA_CONFIG_REG
+  source: §3.1, §4.1, §5.2
+  trust: high
+- id: F7
+  text: An APB write (PWRITE=1) to address 0x0000_000C (0xC) with PSELx=1 and PENABLE=1 updates the 14-bit timeout register
+    (DUT_APB.INTERNAL_I2C_REGISTER_TIMEOUT / TIMEOUT_CONFIG / DUT_I2C_INTERNAL_RX_TX.TIMEOUT_TX) with PWDATA[13:0] on PCLK.
+  signals:
+  - PCLK
+  - PADDR
+  - PWRITE
+  - PSELx
+  - PENABLE
+  - PWDATA
+  - DUT_APB.INTERNAL_I2C_REGISTER_TIMEOUT
+  - TIMEOUT_CONFIG
+  - DUT_I2C_INTERNAL_RX_TX.TIMEOUT_TX
+  source: §3.1, §4.1, §5.2
+  trust: high
+- id: F8
+  text: PSLVERR, INT_RX, and INT_TX are combinational direct status propagations from internal logic (DUT_APB.ERROR, DUT_APB.RX_EMPTY,
+    DUT_APB.TX_EMPTY); INT_TX and INT_RX are level status outputs (empty flags), not edge-qualified event pulses.
+  signals:
+  - PSLVERR
+  - INT_RX
+  - INT_TX
+  - DUT_APB.ERROR
+  - DUT_APB.RX_EMPTY
+  - DUT_APB.TX_EMPTY
+  - error
+  - rx_empty
+  - tx_empty
+  source: §3, §3.1, §4.5, §5.2, §8
+  trust: high
+- id: F9
+  text: In the current implementation, INT_TX mirrors internal TX_EMPTY (DUT_I2C_INTERNAL_RX_TX.TX_EMPTY) and INT_RX mirrors
+    internal RX_EMPTY (DUT_I2C_INTERNAL_RX_TX.RX_EMPTY).
+  signals:
+  - INT_TX
+  - INT_RX
+  - DUT_I2C_INTERNAL_RX_TX.TX_EMPTY
+  - DUT_I2C_INTERNAL_RX_TX.RX_EMPTY
+  - tx_empty
+  - rx_empty
+  source: §3, §4.5
+  trust: medium
+- id: F10
+  text: 'In the current RTL, DATA_CONFIG_REG[1:0] selects I2C core mode: 2''b00 is idle/no transfer start condition, 2''b01
+    enables receive operation, 2''b10 enables transmit operation, and 2''b11 is an error condition asserting ERROR.'
+  signals:
+  - DUT_I2C_INTERNAL_RX_TX.DATA_CONFIG_REG
+  - REGISTER_CONFIG
+  - DUT_I2C_INTERNAL_RX_TX.ERROR
+  source: §4.1
+  trust: medium
+- id: F11
+  text: Mode DATA_CONFIG_REG[1:0]=2'b11 asserts internal ERROR in the current RTL and propagates through error to PSLVERR.
+  signals:
+  - DUT_I2C_INTERNAL_RX_TX.DATA_CONFIG_REG
+  - DUT_I2C_INTERNAL_RX_TX.ERROR
+  - error
+  - DUT_APB.ERROR
+  - PSLVERR
+  source: §4.1, §4.5, §8
+  trust: medium
+- id: F12
+  text: DATA_CONFIG_REG[13:2] is used as a programmable timing divisor for serial phase timing and is compared against timing
+    counters count_send_data and count_receive_data.
+  signals:
+  - DUT_I2C_INTERNAL_RX_TX.DATA_CONFIG_REG
+  - DUT_I2C_INTERNAL_RX_TX.count_send_data
+  - DUT_I2C_INTERNAL_RX_TX.count_receive_data
+  source: §4.1, §5.4
+  trust: high
+- id: F13
+  text: When TX mode is selected (DATA_CONFIG_REG[1:0]=2'b10), TX FIFO contains data, and timeout gating allows progress,
+    the TX state machine advances from IDLE through START, control byte (CONTROLIN_*) plus acknowledge sampling, address byte
+    (ADDRESS_*) plus acknowledge sampling, first data byte (DATA0_*) plus acknowledge sampling, second data byte (DATA1_*)
+    plus acknowledge sampling, and STOP.
+  signals:
+  - DUT_I2C_INTERNAL_RX_TX.DATA_CONFIG_REG
+  - DUT_I2C_INTERNAL_RX_TX.fifo_tx_f_empty
+  - DUT_I2C_INTERNAL_RX_TX.count_timeout
+  - DUT_I2C_INTERNAL_RX_TX.TIMEOUT_TX
+  - DUT_I2C_INTERNAL_RX_TX.state_tx
+  - DUT_I2C_INTERNAL_RX_TX.count_tx
+  - SDA
+  - SCL
+  source: §4.3, §5.4
+  trust: high
+- id: F14
+  text: The internal I2C TX control path consumes 32-bit TX FIFO entries (DUT_I2C_INTERNAL_RX_TX.fifo_tx_data_out) and serializes
+    each entry across control, address, and two data byte phases onto SDA/SCL; per-byte bit ordering needs confirmation.
+  signals:
+  - DUT_I2C_INTERNAL_RX_TX.fifo_tx_data_out
+  - TX_DATA_OUT
+  - SDA
+  - SCL
+  source: §4.2, §4.3, §8
+  trust: medium
+- id: F15
+  text: For each TX byte phase, acknowledge is sampled from SDA into DUT_I2C_INTERNAL_RX_TX.RESPONSE in the corresponding
+    response state; on NACK, the controller enters a restart/retry path (NACK) and re-attempts transfer progression according
+    to internal phase counters (count_tx).
+  signals:
+  - SDA
+  - DUT_I2C_INTERNAL_RX_TX.RESPONSE
+  - DUT_I2C_INTERNAL_RX_TX.state_tx
+  - DUT_I2C_INTERNAL_RX_TX.count_tx
+  source: §4.3, §5.4
+  trust: high
+- id: F16
+  text: After the final TX response phase completes, DUT_I2C_INTERNAL_RX_TX.fifo_tx_rd_en (TX_RD_EN / DUT_FIFO_TX.rd_en) is
+    asserted to advance to the next TX FIFO entry.
+  signals:
+  - DUT_I2C_INTERNAL_RX_TX.fifo_tx_rd_en
+  - TX_RD_EN
+  - DUT_FIFO_TX.rd_en
+  - DUT_I2C_INTERNAL_RX_TX.state_tx
+  source: §4.3
+  trust: high
+- id: F17
+  text: When RX mode is selected (DATA_CONFIG_REG[1:0]=2'b01), the RX state machine samples SDA and SCL across CONTROLIN_*,
+    ADDRESS_*, DATA0_*, and DATA1_* phase groups, gated by the configured timing divisor (count_receive_data compared to DATA_CONFIG_REG[13:2])
+    and SCL level checks, and reconstructs control, address, and two data-byte fields into DUT_I2C_INTERNAL_RX_TX.fifo_rx_data_in[31:0];
+    per-byte bit ordering needs confirmation.
+  signals:
+  - DUT_I2C_INTERNAL_RX_TX.DATA_CONFIG_REG
+  - DUT_I2C_INTERNAL_RX_TX.state_rx
+  - DUT_I2C_INTERNAL_RX_TX.count_receive_data
+  - DUT_I2C_INTERNAL_RX_TX.count_rx
+  - DUT_I2C_INTERNAL_RX_TX.fifo_rx_data_in
+  - SDA
+  - SCL
+  source: §4.4, §5.4, §8
+  trust: medium
+- id: F18
+  text: RX response phases evaluate acknowledge state (captured in DUT_I2C_INTERNAL_RX_TX.RESPONSE from SDA) and can branch
+    through delay or NACK handling before stop/idle transition.
+  signals:
+  - SDA
+  - DUT_I2C_INTERNAL_RX_TX.RESPONSE
+  - DUT_I2C_INTERNAL_RX_TX.state_rx
+  source: §4.4, §5.4
+  trust: high
+- id: F19
+  text: Received 32-bit words assembled on DUT_I2C_INTERNAL_RX_TX.fifo_rx_data_in are intended to be delivered through the
+    RX FIFO and APB read path, but needs confirmation because in the current RTL DUT_I2C_INTERNAL_RX_TX.fifo_rx_wr_en (RX_WRITE_ENA
+    / DUT_FIFO_RX.wr_en) is not asserted in normal receive sequencing.
+  signals:
+  - DUT_I2C_INTERNAL_RX_TX.fifo_rx_data_in
+  - DUT_I2C_INTERNAL_RX_TX.fifo_rx_wr_en
+  - RX_WRITE_ENA
+  - DUT_FIFO_RX.wr_en
+  - DUT_FIFO_RX.data_in
+  source: §4.2, §8
+  trust: open
+- id: F20
+  text: A timeout counter (DUT_I2C_INTERNAL_RX_TX.count_timeout) is maintained in TX idle conditions and compared against
+    DUT_I2C_INTERNAL_RX_TX.TIMEOUT_TX as a guard for TX transfer start progression.
+  signals:
+  - DUT_I2C_INTERNAL_RX_TX.count_timeout
+  - DUT_I2C_INTERNAL_RX_TX.TIMEOUT_TX
+  - DUT_I2C_INTERNAL_RX_TX.state_tx
+  source: §4.5, §5.4
+  trust: high
+- id: F21
+  text: Transfer completion and throughput are data- and bus-dependent; no fixed-cycle completion latency is specified.
+  signals:
+  - SDA
+  - SCL
+  - DUT_I2C_INTERNAL_RX_TX.state_tx
+  - DUT_I2C_INTERNAL_RX_TX.state_rx
+  source: §4.5
+  trust: high
+- id: F22
+  text: module_i2c performs mode-dependent selection of SDA and SCL drive paths and generates ENABLE_SDA (SDA_ENABLE) and
+    ENABLE_SCL (SCL_ENABLE) to indicate SDA and SCL drive-control phases.
+  signals:
+  - SDA_ENABLE
+  - SCL_ENABLE
+  - DUT_I2C_INTERNAL_RX_TX.ENABLE_SDA
+  - DUT_I2C_INTERNAL_RX_TX.ENABLE_SCL
+  - SDA
+  - SCL
+  - DUT_I2C_INTERNAL_RX_TX.DATA_CONFIG_REG
+  source: §3, §5.4, §6.3
+  trust: high
+- id: F23
+  text: Each FIFO (DUT_FIFO_TX and DUT_FIFO_RX) is a 32-bit-wide pointer-based buffer with nominal address width 4, independent
+    write and read pointers (wr_ptr, rd_ptr), and an occupancy counter (counter) updated for write-only and read-only operations.
+  signals:
+  - DUT_FIFO_TX.wr_ptr
+  - DUT_FIFO_TX.rd_ptr
+  - DUT_FIFO_TX.counter
+  - DUT_FIFO_TX.wr_en
+  - DUT_FIFO_TX.rd_en
+  - DUT_FIFO_RX.wr_ptr
+  - DUT_FIFO_RX.rd_ptr
+  - DUT_FIFO_RX.counter
+  - DUT_FIFO_RX.wr_en
+  - DUT_FIFO_RX.rd_en
+  source: §5.3, §6.2
+  trust: high
+- id: F24
+  text: In each FIFO (DUT_FIFO_TX and DUT_FIFO_RX), f_empty is asserted when counter==0.
+  signals:
+  - DUT_FIFO_TX.f_empty
+  - DUT_FIFO_TX.counter
+  - DUT_FIFO_RX.f_empty
+  - DUT_FIFO_RX.counter
+  source: §5.3
+  trust: high
+- id: F25
+  text: In each FIFO (DUT_FIFO_TX and DUT_FIFO_RX), f_full is asserted when counter==15 in the current implementation; effective
+    usable depth needs confirmation.
+  signals:
+  - DUT_FIFO_TX.f_full
+  - DUT_FIFO_TX.counter
+  - DUT_FIFO_RX.f_full
+  - DUT_FIFO_RX.counter
+  source: §5.3, §8
+  trust: open
+- id: F26
+  text: In each FIFO (DUT_FIFO_TX and DUT_FIFO_RX), data_out reflects the memory entry at the current read pointer (rd_ptr).
+  signals:
+  - DUT_FIFO_TX.data_out
+  - DUT_FIFO_TX.rd_ptr
+  - DUT_FIFO_TX.mem
+  - DUT_FIFO_RX.data_out
+  - DUT_FIFO_RX.rd_ptr
+  - DUT_FIFO_RX.mem
+  source: §5.3, §6.2
+  trust: high
+- id: F27
+  text: PRESETn=0 resets APB configuration and timeout registers, TX and RX FIFOs (pointers and counters), and TX/RX control
+    state in module_i2c.
+  signals:
+  - PRESETn
+  - RESET_N
+  - DUT_APB.INTERNAL_I2C_REGISTER_CONFIG
+  - DUT_APB.INTERNAL_I2C_REGISTER_TIMEOUT
+  - DUT_FIFO_TX.reset
+  - DUT_FIFO_TX.wr_ptr
+  - DUT_FIFO_TX.rd_ptr
+  - DUT_FIFO_TX.counter
+  - DUT_FIFO_RX.reset
+  - DUT_FIFO_RX.wr_ptr
+  - DUT_FIFO_RX.rd_ptr
+  - DUT_FIFO_RX.counter
+  - DUT_I2C_INTERNAL_RX_TX.state_tx
+  - DUT_I2C_INTERNAL_RX_TX.state_rx
+  source: §3, §4.6, §7
+  trust: high
+- id: F28
+  text: apb (DUT_APB) and module_i2c (DUT_I2C_INTERNAL_RX_TX) use active-low PRESETn directly in posedge PCLK sequential logic,
+    while FIFO instances (DUT_FIFO_TX and DUT_FIFO_RX) use an internal active-high reset (RESET_N) derived from !PRESETn.
+  signals:
+  - PCLK
+  - PRESETn
+  - RESET_N
+  - DUT_FIFO_TX.reset
+  - DUT_FIFO_RX.reset
+  source: §6.2, §7
+  trust: high
+- id: F29
+  text: After reset deassertion, software should program configuration and timeout registers first, use only implemented APB
+    addresses (0x0, 0x4, 0x8, 0xC) for defined behavior, and then perform TX writes or RX reads according to the selected
+    mode.
+  signals:
+  - PRESETn
+  - PADDR
+  - PWRITE
+  - PSELx
+  - PENABLE
+  - PWDATA
+  source: §4.6, §8
+  trust: high
+- id: F30
+  text: Per-byte bit ordering for I2C framing needs confirmation against intended system-level I2C framing requirements.
+  signals:
+  - DUT_I2C_INTERNAL_RX_TX.fifo_tx_data_out
+  - DUT_I2C_INTERNAL_RX_TX.fifo_rx_data_in
+  - SDA
+  source: §8
+  trust: open
+- id: F31
+  text: The top-level directly exposes SDA and SCL as inout; external integration is responsible for board-level I2C electrical
+    requirements.
+  signals:
+  - SDA
+  - SCL
+  source: §3, §8
+  trust: high
+graph1_entities:
+- id: MODULE_BLOCK
+  examples: i2c, apb, fifo, module_i2c, TX FIFO, RX FIFO
+  relationships: instantiates, interfaces with, consumes from, produces for, drives
+- id: SIGNAL_PORT
+  examples: PCLK, PRESETn, PADDR, PWDATA, PRDATA, PREADY, PSLVERR, INT_TX, INT_RX, SDA, SCL, SDA_ENABLE, SCL_ENABLE, WR_ENA,
+    RD_ENA
+  relationships: driven by, mirrors, propagates to, qualifies, sampled on, generated when
+- id: REGISTER
+  examples: 'INTERNAL_I2C_REGISTER_CONFIG (DATA_CONFIG_REG), INTERNAL_I2C_REGISTER_TIMEOUT (TIMEOUT_TX) '
+  relationships: mapped to address, updated by, configures, compared against, reset by
+- id: ADDRESS_LOCATION
+  examples: '0x0000_0000 (0x0), 0x0000_0004 (0x4), 0x0000_0008 (0x8), 0x0000_000C (0xC) '
+  relationships: decoded for, accessed by, writes to, reads from, asserts
+- id: OPERATING_MODE
+  examples: 'TX mode (2''b10), RX mode (2''b01), IDLE mode (2''b00), ERROR mode (2''b11) '
+  relationships: encoded by, enables, asserts, selects
+- id: STATE_PHASE
+  examples: IDLE, START, CONTROLIN_*, ADDRESS_*, DATA0_*, DATA1_*, NACK, STOP
+  relationships: transitions to, followed by, gated by, samples, asserts
+- id: COUNTER_POINTER
+  examples: wr_ptr, rd_ptr, counter, count_send_data, count_receive_data, count_tx, count_rx, count_timeout
+  relationships: updated on, compared against, guards, controls, determines
+- id: STATUS_FLAG
+  examples: f_empty, f_full, TX_EMPTY, RX_EMPTY, ERROR, RESPONSE
+  relationships: asserted when, mirrored to, propagates to, sampled from
+- id: CLOCK_RESET
+  examples: 'PCLK, PRESETn, reset (!PRESETn) '
+  relationships: clocks, resets, derived from
+- id: PROTOCOL_OPERATION
+  examples: APB write, APB read, TX FIFO push, RX FIFO pop, start condition, stop condition, acknowledge sampling, NACK retry
+  relationships: triggered by, transfers, advances, branches to
+merges:
+- id: '0x0000_0000'
+  aliases:
+  - '0x0'
+- id: '0x0000_0004'
+  aliases:
+  - '0x4'
+- id: '0x0000_0008'
+  aliases:
+  - '0x8'
+- id: '0x0000_000C'
+  aliases:
+  - '0xC'
+- id: configuration register
+  aliases:
+  - I2C configuration register
+  - INTERNAL_I2C_REGISTER_CONFIG
+  - DATA_CONFIG_REG
+- id: timeout register
+  aliases:
+  - INTERNAL_I2C_REGISTER_TIMEOUT
+  - TIMEOUT_TX
+- id: APB interface/control block
+  aliases:
+  - APB front end
+  - APB block
+  - APB control logic
+  - APB layer
+  - apb
+- id: TX FIFO
+  aliases:
+  - transmit FIFO
+- id: RX FIFO
+  aliases:
+  - receive FIFO
+- id: I2C control block
+  aliases:
+  - internal I2C control block
+  - I2C core
+  - I2C block
+  - I2C control logic
+  - module_i2c
+- id: SDA_ENABLE
+  aliases:
+  - ENABLE_SDA
+- id: SCL_ENABLE
+  aliases:
+  - ENABLE_SCL
+- id: TX FIFO write enable
+  aliases:
+  - WR_ENA
+  - TX FIFO write strobe
+- id: RX FIFO read enable
+  aliases:
+  - RD_ENA
+  - RX FIFO read strobe
+- id: TX FIFO read-enable
+  aliases:
+  - fifo_tx_rd_en
+  - TX FIFO pop control
+- id: RX FIFO push control
+  aliases:
+  - fifo_rx_wr_en
+- id: RX FIFO output bus
+  aliases:
+  - RX data path
+  - RX FIFO path
+  - READ_DATA_ON_RX
+- id: TX FIFO input path
+  aliases:
+  - WRITE_DATA_ON_TX
+- id: FIFO reset
+  aliases:
+  - '!PRESETn'
+  - active-high FIFO reset
+  - reset
+- id: acknowledge
+  aliases:
+  - RESPONSE
+protocol_rules:
+- id: APB1
+  protocol: AMBA APB
+  rule: Each APB transfer consists of a Setup phase (PSELx=1, PENABLE=0) followed on the next PCLK rising edge by an Access
+    phase (PSELx=1, PENABLE=1), completing on the PCLK rising edge where PREADY=1.
+  status: applies
+  source: AMBA APB; §3, §3.1, §5.2
+- id: APB2
+  protocol: AMBA APB
+  rule: PADDR, PWRITE, PWDATA (for writes), and PSELx remain stable from the Setup phase through completion of the Access
+    phase (PREADY=1).
+  status: applies
+  source: AMBA APB; §3, §3.1
+- id: APB3
+  protocol: AMBA APB
+  rule: PREADY indicates transfer completion during the Access phase (PSELx=1, PENABLE=1); here PREADY is combinationally
+    asserted for implemented addresses (0x0, 0x4, 0x8, 0xC) during active APB access (zero wait states).
+  status: applies
+  source: AMBA APB; §3.1, §5.2
+- id: APB4
+  protocol: AMBA APB
+  rule: PSLVERR is defined as a per-transfer error indicator valid during the final Access cycle (PSELx=1, PENABLE=1, PREADY=1)
+    and recommended LOW otherwise; here §3.1, §4.5, §5.2, and §8 state PSLVERR is a continuous combinational propagation from
+    internal ERROR whenever DATA_CONFIG_REG[1:0]=2'b11.
+  status: contradicted
+  source: AMBA APB; §3, §3.1, §4.5, §5.2, §8
+- id: APB5
+  protocol: AMBA APB
+  rule: Slave response (PREADY and PSLVERR) for unimplemented addresses or unsupported PWRITE directions is implementation-defined
+    in AMBA APB; the specification only instructs software to use implemented addresses (0x0, 0x4, 0x8, 0xC) and does not
+    specify slave behavior for other accesses.
+  status: open
+  source: AMBA APB; §3.1, §4.1, §8
+- id: APB6
+  protocol: AMBA APB
+  rule: PRESETn is an active-low reset signal for the APB slave interface.
+  status: applies
+  source: AMBA APB; §3, §4.6, §7
+- id: APB7
+  protocol: AMBA APB
+  rule: PRDATA must be valid at the end of a read transfer (PSELx=1, PENABLE=1, PWRITE=0, PREADY=1).
+  status: applies
+  source: AMBA APB; §3.1, §4.2, §5.2
+- id: I2C1
+  protocol: I2C
+  rule: A START condition is a HIGH-to-LOW transition on SDA while SCL is HIGH.
+  status: applies
+  source: I2C Bus Specification; §4.3
+- id: I2C2
+  protocol: I2C
+  rule: A STOP condition is a LOW-to-HIGH transition on SDA while SCL is HIGH.
+  status: applies
+  source: I2C Bus Specification; §4.3, §4.4
+- id: I2C3
+  protocol: I2C
+  rule: SDA must remain stable while SCL is HIGH and may change only while SCL is LOW, except during START and STOP conditions.
+  status: applies
+  source: I2C Bus Specification; §4.3, §4.4
+- id: I2C4
+  protocol: I2C
+  rule: Each 8-bit byte transferred on SDA is followed by a 1-bit acknowledge phase where SDA LOW indicates ACK and SDA HIGH
+    indicates NACK.
+  status: applies
+  source: I2C Bus Specification; §4.3, §4.4, §5.4
+- id: I2C5
+  protocol: I2C
+  rule: I2C bytes are transmitted most-significant bit (MSB) first; the specification marks per-byte bit ordering as needing
+    confirmation against system-level I2C framing requirements.
+  status: open
+  source: I2C Bus Specification; §4.2, §4.3, §4.4, §8
+- id: I2C6
+  protocol: I2C
+  rule: SDA and SCL are bidirectional open-drain lines requiring external pull-ups; the specification exposes SDA and SCL
+    as inout and delegates board-level electrical requirements to external integration without confirming internal open-drain
+    drive behavior.
+  status: open
+  source: I2C Bus Specification; §3, §5.4, §8
+- id: FIFO1
+  protocol: FIFO
+  rule: Stored 32-bit entries are read out in First-In, First-Out order using wr_ptr, rd_ptr, and occupancy counter.
+  status: applies
+  source: FIFO semantics; §5.3, §6.2
+- id: FIFO2
+  protocol: FIFO
+  rule: f_empty is asserted when occupancy counter equals 0 and deasserted when occupancy is greater than 0.
+  status: applies
+  source: FIFO semantics; §5.3
+- id: FIFO3
+  protocol: FIFO
+  rule: A FIFO with nominal address width 4 holds 16 entries (2^4) with full asserted at occupancy 16; §5.3 and §8 state f_full
+    is asserted at counter==15 in the current implementation and effective usable depth needs confirmation.
+  status: contradicted
+  source: FIFO semantics; §5.3, §8
+- id: FIFO4
+  protocol: FIFO
+  rule: Behavior for simultaneous write and read (wr_en=1 and rd_en=1), write when full (overflow), and read when empty (underflow)
+    is not specified.
+  status: open
+  source: FIFO semantics; §5.3, §6.2
+style_rules:
+- id: R1
+  rule: 'Base every plan on a spec statement or a protocol rule from section 6 that the spec does not contradict; end with
+    "Source: spec <section>" (or the protocol name).'
+- id: R2
+  rule: Use mode encodings exactly as the spec gives them (section 1c).
+- id: R3
+  rule: 'Where the spec is silent or hedged, do not fill the gap: check only what the spec says and tag the plan [open] with
+    "Open: <question>".'
+- id: R4
+  rule: Refer to phases by name. Never write a state code, reset value, exact equation or cycle count the spec does not give.
+    Relative durations are fine ("the same number of clock cycles", "longer when the divisor is larger").
+- id: R5
+  rule: 'Every [property] states its trigger, its expected result and its timing: same cycle, from the next clock edge, an
+    order of events, or a relative duration.'
+- id: R6
+  rule: Write a [cover] for each scenario the properties rely on.
+- id: R7
+  rule: No [assumption] plans; state input rules as preconditions inside the plan.
+- id: R8
+  rule: Checks run on the design clock and are disabled while reset is active (section 1b). No plans about X values.
+- id: R9
+  rule: 'Line forms: "Plan: [property] in <module>, that … Signals: … Source: … Check: <ID>", "Plan: [cover] …", "Plan: [property][open]
+    … Open: … Signals: … Source: …".'
+targets:
+- id: PREADY
+  where: i2c
+  batch: '1'
+  reason: Top-level APB transfer ready output for implemented addresses.
+  source: §3, §3.1, §5.2
+- id: PSLVERR
+  where: i2c
+  batch: '1'
+  reason: Top-level APB slave error output propagated from internal I2C ERROR.
+  source: §3, §3.1, §4.5, §8
+- id: INT_TX
+  where: i2c
+  batch: '1'
+  reason: Top-level TX status interrupt output mirroring internal TX_EMPTY.
+  source: §3, §4.5, §8
+- id: INT_RX
+  where: i2c
+  batch: '1'
+  reason: Top-level RX status interrupt output mirroring internal RX_EMPTY.
+  source: §3, §4.5, §8
+- id: PRDATA
+  where: i2c
+  batch: '1'
+  reason: Top-level 32-bit APB read data output sourced from RX FIFO data path.
+  source: §3, §3.1, §4.2, §5.2
+- id: SDA_ENABLE
+  where: i2c
+  batch: '1'
+  reason: Top-level SDA drive-control phase indicator output.
+  source: §3, §5.4, §6.3
+- id: SCL_ENABLE
+  where: i2c
+  batch: '1'
+  reason: Top-level SCL drive-control phase indicator output.
+  source: §3, §5.4, §6.3
+- id: SDA
+  where: i2c
+  batch: '1'
+  reason: Top-level bidirectional I2C serial data line carrying START, bytes, ACK/NACK, and STOP.
+  source: §3, §4.3, §4.4, §8
+- id: SCL
+  where: i2c
+  batch: '1'
+  reason: Top-level bidirectional I2C serial clock line synchronizing serial transfers.
+  source: §3, §4.3, §4.4, §8
+- id: RESET_N
+  where: i2c
+  batch: '2'
+  reason: Internal active-high FIFO reset derived from !PRESETn.
+  source: §6.2, §7
+- id: DUT_APB.WR_ENA
+  where: DUT_APB
+  batch: '2'
+  reason: Combinational TX FIFO write strobe decoded from APB write at 0x0000_0000.
+  source: §3.1, §5.2, §6.1
+- id: DUT_APB.WRITE_DATA_ON_TX
+  where: DUT_APB
+  batch: '2'
+  reason: 32-bit TX FIFO write data bus driven from PWDATA.
+  source: §3.1, §6.1
+- id: DUT_APB.RD_ENA
+  where: DUT_APB
+  batch: '2'
+  reason: Combinational RX FIFO read strobe decoded from APB read at 0x0000_0004.
+  source: §3.1, §5.2, §6.1
+- id: DUT_APB.INTERNAL_I2C_REGISTER_CONFIG
+  where: DUT_APB
+  batch: '2'
+  reason: 14-bit I2C mode and timing divisor configuration register written at 0x0000_0008.
+  source: §3.1, §4.1, §5.2, §6.1
+- id: DUT_APB.INTERNAL_I2C_REGISTER_TIMEOUT
+  where: DUT_APB
+  batch: '2'
+  reason: 14-bit TX timeout configuration register written at 0x0000_000C.
+  source: §3.1, §4.1, §5.2, §6.1
+- id: DUT_FIFO_TX.f_empty
+  where: DUT_FIFO_TX
+  batch: '2'
+  reason: TX FIFO empty status flag asserted when occupancy counter equals 0.
+  source: §5.3, §6.2
+- id: DUT_FIFO_TX.f_full
+  where: DUT_FIFO_TX
+  batch: '2'
+  reason: TX FIFO full status flag (usable depth and top-level connection need confirmation).
+  source: §5.3, §6.2, §8
+- id: DUT_FIFO_TX.data_out
+  where: DUT_FIFO_TX
+  batch: '2'
+  reason: 32-bit TX FIFO read data output reflecting memory at current read pointer.
+  source: §5.3, §6.2
+- id: DUT_FIFO_RX.f_empty
+  where: DUT_FIFO_RX
+  batch: '2'
+  reason: RX FIFO empty status flag asserted when occupancy counter equals 0.
+  source: §5.3, §6.2
+- id: DUT_FIFO_RX.f_full
+  where: DUT_FIFO_RX
+  batch: '2'
+  reason: RX FIFO full status flag (usable depth needs confirmation).
+  source: §5.3, §6.2, §8
+- id: DUT_FIFO_RX.data_out
+  where: DUT_FIFO_RX
+  batch: '2'
+  reason: 32-bit RX FIFO read data output feeding APB PRDATA.
+  source: §5.3, §6.2
+- id: DUT_I2C_INTERNAL_RX_TX.fifo_tx_rd_en
+  where: DUT_I2C_INTERNAL_RX_TX
+  batch: '2'
+  reason: TX FIFO pop strobe asserted after final TX response phase completes.
+  source: §4.3, §6.3
+- id: DUT_I2C_INTERNAL_RX_TX.fifo_rx_wr_en
+  where: DUT_I2C_INTERNAL_RX_TX
+  batch: '2'
+  reason: RX FIFO push control strobe (assertion in normal RX sequencing needs confirmation).
+  source: §4.2, §6.3, §8
+- id: DUT_I2C_INTERNAL_RX_TX.fifo_rx_data_in
+  where: DUT_I2C_INTERNAL_RX_TX
+  batch: '2'
+  reason: Assembled 32-bit receive word constructed across RX control, address, and data phases.
+  source: §4.4, §6.3, §8
+- id: DUT_I2C_INTERNAL_RX_TX.ERROR
+  where: DUT_I2C_INTERNAL_RX_TX
+  batch: '2'
+  reason: Internal I2C error status asserted in ERROR mode (2'b11) and propagated to PSLVERR.
+  source: §4.1, §4.5, §6.3, §8
+- id: DUT_I2C_INTERNAL_RX_TX.TX_EMPTY
+  where: DUT_I2C_INTERNAL_RX_TX
+  batch: '2'
+  reason: Internal TX empty status output propagating to INT_TX.
+  source: §3, §4.5, §6.3
+- id: DUT_I2C_INTERNAL_RX_TX.RX_EMPTY
+  where: DUT_I2C_INTERNAL_RX_TX
+  batch: '2'
+  reason: Internal RX empty status output propagating to INT_RX.
+  source: §3, §4.5, §6.3
+- id: DUT_I2C_INTERNAL_RX_TX.RESPONSE
+  where: DUT_I2C_INTERNAL_RX_TX
+  batch: '2'
+  reason: Acknowledge bit captured from SDA in TX and RX response states.
+  source: §4.3, §4.4, §5.4
+- id: DUT_FIFO_TX.wr_ptr
+  where: DUT_FIFO_TX
+  batch: '3'
+  reason: 4-bit write pointer tracking TX FIFO write locations.
+  source: §5.3
+- id: DUT_FIFO_TX.rd_ptr
+  where: DUT_FIFO_TX
+  batch: '3'
+  reason: 4-bit read pointer tracking TX FIFO read locations.
+  source: §5.3
+- id: DUT_FIFO_TX.counter
+  where: DUT_FIFO_TX
+  batch: '3'
+  reason: 4-bit occupancy counter governing TX FIFO empty and full status.
+  source: §5.3
+- id: DUT_FIFO_RX.wr_ptr
+  where: DUT_FIFO_RX
+  batch: '3'
+  reason: 4-bit write pointer tracking RX FIFO write locations.
+  source: §5.3
+- id: DUT_FIFO_RX.rd_ptr
+  where: DUT_FIFO_RX
+  batch: '3'
+  reason: 4-bit read pointer tracking RX FIFO read locations.
+  source: §5.3
+- id: DUT_FIFO_RX.counter
+  where: DUT_FIFO_RX
+  batch: '3'
+  reason: 4-bit occupancy counter governing RX FIFO empty and full status.
+  source: §5.3
+- id: DUT_I2C_INTERNAL_RX_TX.state_tx
+  where: DUT_I2C_INTERNAL_RX_TX
+  batch: '3'
+  reason: TX state machine register sequencing IDLE, START, byte, NACK, and STOP phases.
+  source: §4.3, §5.4
+- id: DUT_I2C_INTERNAL_RX_TX.state_rx
+  where: DUT_I2C_INTERNAL_RX_TX
+  batch: '3'
+  reason: RX state machine register sequencing IDLE, byte, response/NACK, and STOP phases.
+  source: §4.4, §5.4
+- id: DUT_I2C_INTERNAL_RX_TX.count_send_data
+  where: DUT_I2C_INTERNAL_RX_TX
+  batch: '3'
+  reason: 12-bit TX serial phase timing counter compared against DATA_CONFIG_REG[13:2].
+  source: §4.1, §5.4
+- id: DUT_I2C_INTERNAL_RX_TX.count_receive_data
+  where: DUT_I2C_INTERNAL_RX_TX
+  batch: '3'
+  reason: 12-bit RX serial phase timing counter compared against DATA_CONFIG_REG[13:2].
+  source: §4.1, §4.4, §5.4
+- id: DUT_I2C_INTERNAL_RX_TX.count_tx
+  where: DUT_I2C_INTERNAL_RX_TX
+  batch: '3'
+  reason: 2-bit TX byte-group progression counter controlling control/address/data sequencing and NACK retry.
+  source: §4.3, §5.4
+- id: DUT_I2C_INTERNAL_RX_TX.count_rx
+  where: DUT_I2C_INTERNAL_RX_TX
+  batch: '3'
+  reason: 2-bit RX byte-group progression counter controlling control/address/data sequencing.
+  source: §4.4, §5.4
+- id: DUT_I2C_INTERNAL_RX_TX.count_timeout
+  where: DUT_I2C_INTERNAL_RX_TX
+  batch: '3'
+  reason: 12-bit TX idle timeout counter compared against TIMEOUT_TX to guard TX start.
+  source: §4.5, §5.4
+checks:
+- id: V-RST-1
+  group: Reset
+  check: RESET_N is continuously driven as the logical inverse of PRESETn (!PRESETn) in the same cycle and drives both DUT_FIFO_TX.reset
+    and DUT_FIFO_RX.reset.
+  signals:
+  - PRESETn
+  - RESET_N
+  - DUT_FIFO_TX.reset
+  - DUT_FIFO_RX.reset
+  source: §6.2, §7
+  trust: high
+- id: V-RST-2
+  group: Reset
+  check: When PRESETn is asserted LOW (0) across a posedge PCLK, DUT_APB.INTERNAL_I2C_REGISTER_CONFIG and DUT_APB.INTERNAL_I2C_REGISTER_TIMEOUT
+    are cleared (reset) from the next clock edge.
+  signals:
+  - PCLK
+  - PRESETn
+  - DUT_APB.INTERNAL_I2C_REGISTER_CONFIG
+  - DUT_APB.INTERNAL_I2C_REGISTER_TIMEOUT
+  source: §3, §4.6, §7; AMBA APB
+  trust: high
+- id: V-RST-3
+  group: Reset
+  check: When PRESETn is asserted LOW (0) (driving RESET_N HIGH) across a posedge PCLK, DUT_FIFO_TX.wr_ptr, DUT_FIFO_TX.rd_ptr,
+    and DUT_FIFO_TX.counter are cleared to 0, with DUT_FIFO_TX.f_empty asserted (1) and DUT_FIFO_TX.f_full deasserted (0)
+    after reset.
+  signals:
+  - PCLK
+  - PRESETn
+  - RESET_N
+  - DUT_FIFO_TX.reset
+  - DUT_FIFO_TX.wr_ptr
+  - DUT_FIFO_TX.rd_ptr
+  - DUT_FIFO_TX.counter
+  - DUT_FIFO_TX.f_empty
+  - DUT_FIFO_TX.f_full
+  source: §4.6, §5.3, §7
+  trust: high
+- id: V-RST-4
+  group: Reset
+  check: When PRESETn is asserted LOW (0) (driving RESET_N HIGH) across a posedge PCLK, DUT_FIFO_RX.wr_ptr, DUT_FIFO_RX.rd_ptr,
+    and DUT_FIFO_RX.counter are cleared to 0, with DUT_FIFO_RX.f_empty asserted (1) and DUT_FIFO_RX.f_full deasserted (0)
+    after reset.
+  signals:
+  - PCLK
+  - PRESETn
+  - RESET_N
+  - DUT_FIFO_RX.reset
+  - DUT_FIFO_RX.wr_ptr
+  - DUT_FIFO_RX.rd_ptr
+  - DUT_FIFO_RX.counter
+  - DUT_FIFO_RX.f_empty
+  - DUT_FIFO_RX.f_full
+  source: §4.6, §5.3, §7
+  trust: high
+- id: V-RST-5
+  group: Reset
+  check: When PRESETn is asserted LOW (0) across a posedge PCLK, DUT_I2C_INTERNAL_RX_TX.state_tx and DUT_I2C_INTERNAL_RX_TX.state_rx
+    are reset to IDLE.
+  signals:
+  - PCLK
+  - PRESETn
+  - DUT_I2C_INTERNAL_RX_TX.state_tx
+  - DUT_I2C_INTERNAL_RX_TX.state_rx
+  - IDLE
+  source: §4.6, §7
+  trust: high
+- id: V-RST-6
+  group: Reset
+  check: 'Open: Whether PRESETn (in DUT_APB and DUT_I2C_INTERNAL_RX_TX) and RESET_N (in DUT_FIFO_TX and DUT_FIFO_RX) behave
+    synchronously or asynchronously, and the exact post-reset values of DUT_APB.INTERNAL_I2C_REGISTER_CONFIG, DUT_APB.INTERNAL_I2C_REGISTER_TIMEOUT,
+    FSM states, and top-level outputs (PREADY, PSLVERR, INT_TX, INT_RX, SDA_ENABLE, SCL_ENABLE) must be confirmed.'
+  signals:
+  - PCLK
+  - PRESETn
+  - RESET_N
+  - DUT_APB.INTERNAL_I2C_REGISTER_CONFIG
+  - DUT_APB.INTERNAL_I2C_REGISTER_TIMEOUT
+  - DUT_I2C_INTERNAL_RX_TX.state_tx
+  - DUT_I2C_INTERNAL_RX_TX.state_rx
+  - PREADY
+  - PSLVERR
+  - INT_TX
+  - INT_RX
+  - SDA_ENABLE
+  - SCL_ENABLE
+  source: §4.6, §6.1, §6.2, §6.3, §7
+  trust: open
+- id: V-APB-1
+  group: APB
+  check: When PRESETn=1, PSELx=1, PENABLE=1, and PADDR selects an implemented address with its supported direction (write
+    to 0x0000_0000, read from 0x0000_0004, write to 0x0000_0008, or write to 0x0000_000C), PREADY is asserted HIGH in the
+    same cycle (zero wait states).
+  signals:
+  - PRESETn
+  - PSELx
+  - PENABLE
+  - PADDR
+  - PWRITE
+  - PREADY
+  source: §3, §3.1, §5.2; AMBA APB
+  trust: high
+- id: V-APB-2
+  group: APB
+  check: When PSELx=0 or PENABLE=0 (APB idle or Setup phase), PREADY is deasserted (0), and neither DUT_APB.WR_ENA nor DUT_APB.RD_ENA
+    is asserted in the same cycle.
+  signals:
+  - PSELx
+  - PENABLE
+  - PREADY
+  - DUT_APB.WR_ENA
+  - DUT_APB.RD_ENA
+  source: §3.1, §5.2; AMBA APB
+  trust: high
+- id: V-APB-3
+  group: APB
+  check: During an APB write Access phase to address 0x0000_0000 (PRESETn=1, PSELx=1, PENABLE=1, PWRITE=1, PADDR=0x0000_0000),
+    DUT_APB.WR_ENA (TX_WRITE_ENA / DUT_FIFO_TX.wr_en) is asserted HIGH in the same cycle and DUT_APB.WRITE_DATA_ON_TX (TX_DATA_IN
+    / DUT_FIFO_TX.data_in) equals PWDATA in the same cycle.
+  signals:
+  - PRESETn
+  - PSELx
+  - PENABLE
+  - PWRITE
+  - PADDR
+  - PWDATA
+  - DUT_APB.WR_ENA
+  - TX_WRITE_ENA
+  - DUT_FIFO_TX.wr_en
+  - DUT_APB.WRITE_DATA_ON_TX
+  - TX_DATA_IN
+  - DUT_FIFO_TX.data_in
+  - APB write
+  source: §3, §3.1, §4.1, §5.2
+  trust: high
+- id: V-APB-4
+  group: APB
+  check: DUT_APB.WR_ENA (TX_WRITE_ENA) is never asserted unless PSELx=1, PENABLE=1, PWRITE=1, and PADDR=0x0000_0000; it is
+    never asserted during Setup phase (PENABLE=0), APB reads (PWRITE=0), or accesses to 0x0000_0004, 0x0000_0008, or 0x0000_000C.
+  signals:
+  - PSELx
+  - PENABLE
+  - PWRITE
+  - PADDR
+  - DUT_APB.WR_ENA
+  - TX_WRITE_ENA
+  source: §3.1, §4.1, §5.2; AMBA APB
+  trust: high
+- id: V-APB-5
+  group: APB
+  check: During an APB read Access phase at address 0x0000_0004 (PRESETn=1, PSELx=1, PENABLE=1, PWRITE=0, PADDR=0x0000_0004),
+    DUT_APB.RD_ENA (RX_RD_EN / DUT_FIFO_RX.rd_en) is asserted HIGH in the same cycle and PRDATA equals DUT_APB.READ_DATA_ON_RX
+    (RX_DATA_OUT / DUT_FIFO_RX.data_out) at transfer completion when PREADY=1.
+  signals:
+  - PRESETn
+  - PSELx
+  - PENABLE
+  - PWRITE
+  - PADDR
+  - PREADY
+  - PRDATA
+  - DUT_APB.RD_ENA
+  - RX_RD_EN
+  - DUT_FIFO_RX.rd_en
+  - DUT_APB.READ_DATA_ON_RX
+  - RX_DATA_OUT
+  - DUT_FIFO_RX.data_out
+  - APB read
+  source: §3, §3.1, §4.1, §4.2, §5.2; AMBA APB
+  trust: high
+- id: V-APB-6
+  group: APB
+  check: DUT_APB.RD_ENA (RX_RD_EN) is never asserted unless PSELx=1, PENABLE=1, PWRITE=0, and PADDR=0x0000_0004; it is never
+    asserted during Setup phase (PENABLE=0), APB writes (PWRITE=1), or accesses to 0x0000_0000, 0x0000_0008, or 0x0000_000C.
+  signals:
+  - PSELx
+  - PENABLE
+  - PWRITE
+  - PADDR
+  - DUT_APB.RD_ENA
+  - RX_RD_EN
+  source: §3.1, §4.1, §5.2; AMBA APB
+  trust: high
+- id: V-APB-7
+  group: APB
+  check: PRDATA continuously mirrors DUT_APB.READ_DATA_ON_RX (RX_DATA_OUT / DUT_FIFO_RX.data_out) in the same cycle.
+  signals:
+  - PRDATA
+  - DUT_APB.READ_DATA_ON_RX
+  - RX_DATA_OUT
+  - DUT_FIFO_RX.data_out
+  source: §3, §3.1, §5.2
+  trust: high
+- id: V-APB-8
+  group: APB
+  check: Each compliant APB transfer (one Setup cycle with PSELx=1, PENABLE=0 followed on the next posedge PCLK by one Access
+    cycle with PSELx=1, PENABLE=1, PREADY=1 while PADDR, PWRITE, PWDATA, and PSELx remain stable) asserts DUT_APB.WR_ENA at
+    most once for a 0x0000_0000 write and asserts DUT_APB.RD_ENA at most once for a 0x0000_0004 read.
+  signals:
+  - PCLK
+  - PRESETn
+  - PSELx
+  - PENABLE
+  - PREADY
+  - PADDR
+  - PWRITE
+  - PWDATA
+  - DUT_APB.WR_ENA
+  - DUT_APB.RD_ENA
+  source: §3.1, §5.2; AMBA APB
+  trust: high
+- id: V-APB-9
+  group: APB
+  check: 'Open: Slave behavior on PREADY, PSLVERR, DUT_APB.WR_ENA, DUT_APB.RD_ENA, DUT_APB.INTERNAL_I2C_REGISTER_CONFIG, and
+    DUT_APB.INTERNAL_I2C_REGISTER_TIMEOUT when an APB access targets an unimplemented address or an unsupported PWRITE direction
+    (reading 0x0000_0000, 0x0000_0008, or 0x0000_000C, or writing 0x0000_0004) must be decided.'
+  signals:
+  - PSELx
+  - PENABLE
+  - PADDR
+  - PWRITE
+  - PREADY
+  - PSLVERR
+  - DUT_APB.WR_ENA
+  - DUT_APB.RD_ENA
+  - DUT_APB.INTERNAL_I2C_REGISTER_CONFIG
+  - DUT_APB.INTERNAL_I2C_REGISTER_TIMEOUT
+  source: §3.1, §4.1, §5.2, §8; AMBA APB
+  trust: open
+- id: V-CFG-1
+  group: Config
+  check: On a posedge PCLK where PRESETn=1, PSELx=1, PENABLE=1, PWRITE=1, and PADDR=0x0000_0008, DUT_APB.INTERNAL_I2C_REGISTER_CONFIG
+    (propagating through REGISTER_CONFIG to DUT_I2C_INTERNAL_RX_TX.DATA_CONFIG_REG) updates to PWDATA[13:0] from the next
+    clock edge.
+  signals:
+  - PCLK
+  - PRESETn
+  - PSELx
+  - PENABLE
+  - PWRITE
+  - PADDR
+  - PWDATA
+  - DUT_APB.INTERNAL_I2C_REGISTER_CONFIG
+  - REGISTER_CONFIG
+  - DUT_I2C_INTERNAL_RX_TX.DATA_CONFIG_REG
+  - APB write
+  source: §3.1, §4.1, §5.2
+  trust: high
+- id: V-CFG-2
+  group: Config
+  check: When PRESETn=1 and no accepted APB write to 0x0000_0008 occurs (not (PSELx=1 and PENABLE=1 and PWRITE=1 and PADDR=0x0000_0008)),
+    DUT_APB.INTERNAL_I2C_REGISTER_CONFIG holds its previous value across posedge PCLK.
+  signals:
+  - PCLK
+  - PRESETn
+  - PSELx
+  - PENABLE
+  - PWRITE
+  - PADDR
+  - DUT_APB.INTERNAL_I2C_REGISTER_CONFIG
+  source: §3.1, §4.1, §5.2
+  trust: high
+- id: V-CFG-3
+  group: Config
+  check: On a posedge PCLK where PRESETn=1, PSELx=1, PENABLE=1, PWRITE=1, and PADDR=0x0000_000C, DUT_APB.INTERNAL_I2C_REGISTER_TIMEOUT
+    (propagating through TIMEOUT_CONFIG to DUT_I2C_INTERNAL_RX_TX.TIMEOUT_TX) updates to PWDATA[13:0] from the next clock
+    edge.
+  signals:
+  - PCLK
+  - PRESETn
+  - PSELx
+  - PENABLE
+  - PWRITE
+  - PADDR
+  - PWDATA
+  - DUT_APB.INTERNAL_I2C_REGISTER_TIMEOUT
+  - TIMEOUT_CONFIG
+  - DUT_I2C_INTERNAL_RX_TX.TIMEOUT_TX
+  - APB write
+  source: §3.1, §4.1, §5.2
+  trust: high
+- id: V-CFG-4
+  group: Config
+  check: When PRESETn=1 and no accepted APB write to 0x0000_000C occurs (not (PSELx=1 and PENABLE=1 and PWRITE=1 and PADDR=0x0000_000C)),
+    DUT_APB.INTERNAL_I2C_REGISTER_TIMEOUT holds its previous value across posedge PCLK.
+  signals:
+  - PCLK
+  - PRESETn
+  - PSELx
+  - PENABLE
+  - PWRITE
+  - PADDR
+  - DUT_APB.INTERNAL_I2C_REGISTER_TIMEOUT
+  source: §3.1, §4.1, §5.2
+  trust: high
+- id: V-CFG-5
+  group: Config
+  check: When PRESETn=1 and DUT_I2C_INTERNAL_RX_TX.DATA_CONFIG_REG[1:0] is 2'b00 (IDLE mode), DUT_I2C_INTERNAL_RX_TX.state_tx
+    does not start a new transfer from IDLE and DUT_I2C_INTERNAL_RX_TX.ERROR is not asserted for mode selection.
+  signals:
+  - PRESETn
+  - DUT_I2C_INTERNAL_RX_TX.DATA_CONFIG_REG
+  - DUT_I2C_INTERNAL_RX_TX.state_tx
+  - DUT_I2C_INTERNAL_RX_TX.ERROR
+  - IDLE
+  - IDLE mode
+  source: §4.1
+  trust: medium
+- id: V-CFG-6
+  group: Config
+  check: 'Open: Whether PWDATA[31:14] are ignored during APB writes to 0x0000_0008 and 0x0000_000C, and whether DUT_APB.INTERNAL_I2C_REGISTER_CONFIG
+    and DUT_APB.INTERNAL_I2C_REGISTER_TIMEOUT are write-only or readable over APB, must be confirmed.'
+  signals:
+  - PADDR
+  - PWRITE
+  - PWDATA
+  - PRDATA
+  - DUT_APB.INTERNAL_I2C_REGISTER_CONFIG
+  - DUT_APB.INTERNAL_I2C_REGISTER_TIMEOUT
+  source: §4.1
+  trust: open
+- id: V-CFG-7
+  group: Config
+  check: 'Open: The exact timing formula relating DUT_I2C_INTERNAL_RX_TX.DATA_CONFIG_REG[13:2] to serial phase duration and
+    SCL frequency via DUT_I2C_INTERNAL_RX_TX.count_send_data and DUT_I2C_INTERNAL_RX_TX.count_receive_data, and whether DATA_CONFIG_REG[13:2]=0
+    is supported, must be decided.'
+  signals:
+  - DUT_I2C_INTERNAL_RX_TX.DATA_CONFIG_REG
+  - DUT_I2C_INTERNAL_RX_TX.count_send_data
+  - DUT_I2C_INTERNAL_RX_TX.count_receive_data
+  - SCL
+  source: §4.1, §5.4
+  trust: open
+- id: V-FIFO-1
+  group: FIFO
+  check: In DUT_FIFO_TX, when RESET_N=0 and a write-only operation occurs (DUT_FIFO_TX.wr_en=1, DUT_FIFO_TX.rd_en=0) while
+    DUT_FIFO_TX.f_full=0, DUT_FIFO_TX.data_in is stored at DUT_FIFO_TX.mem at the current DUT_FIFO_TX.wr_ptr, DUT_FIFO_TX.wr_ptr
+    advances by 1 (wrapping across its 4-bit range), and DUT_FIFO_TX.counter increments by 1 from the next clock edge.
+  signals:
+  - PCLK
+  - RESET_N
+  - DUT_FIFO_TX.wr_en
+  - DUT_FIFO_TX.rd_en
+  - DUT_FIFO_TX.f_full
+  - DUT_FIFO_TX.data_in
+  - DUT_FIFO_TX.mem
+  - DUT_FIFO_TX.wr_ptr
+  - DUT_FIFO_TX.counter
+  source: §5.3, §6.2; FIFO semantics
+  trust: high
+- id: V-FIFO-2
+  group: FIFO
+  check: In DUT_FIFO_TX, when RESET_N=0 and a read-only operation occurs (DUT_FIFO_TX.rd_en=1, DUT_FIFO_TX.wr_en=0) while
+    DUT_FIFO_TX.f_empty=0, DUT_FIFO_TX.rd_ptr advances by 1 (wrapping across its 4-bit range) and DUT_FIFO_TX.counter decrements
+    by 1 from the next clock edge.
+  signals:
+  - PCLK
+  - RESET_N
+  - DUT_FIFO_TX.rd_en
+  - DUT_FIFO_TX.wr_en
+  - DUT_FIFO_TX.f_empty
+  - DUT_FIFO_TX.rd_ptr
+  - DUT_FIFO_TX.counter
+  source: §5.3, §6.2; FIFO semantics
+  trust: high
+- id: V-FIFO-3
+  group: FIFO
+  check: In DUT_FIFO_TX, DUT_FIFO_TX.f_empty is asserted (1) in the same cycle if and only if DUT_FIFO_TX.counter == 0, and
+    DUT_FIFO_TX.data_out reflects DUT_FIFO_TX.mem at the current DUT_FIFO_TX.rd_ptr.
+  signals:
+  - DUT_FIFO_TX.f_empty
+  - DUT_FIFO_TX.counter
+  - DUT_FIFO_TX.data_out
+  - DUT_FIFO_TX.rd_ptr
+  - DUT_FIFO_TX.mem
+  source: §5.3, §6.2; FIFO semantics
+  trust: high
+- id: V-FIFO-4
+  group: FIFO
+  check: In DUT_FIFO_TX, when RESET_N=0 and neither write nor read occurs (DUT_FIFO_TX.wr_en=0, DUT_FIFO_TX.rd_en=0), DUT_FIFO_TX.wr_ptr,
+    DUT_FIFO_TX.rd_ptr, and DUT_FIFO_TX.counter remain unchanged across the clock edge.
+  signals:
+  - PCLK
+  - RESET_N
+  - DUT_FIFO_TX.wr_en
+  - DUT_FIFO_TX.rd_en
+  - DUT_FIFO_TX.wr_ptr
+  - DUT_FIFO_TX.rd_ptr
+  - DUT_FIFO_TX.counter
+  source: §5.3, §6.2; FIFO semantics
+  trust: high
+- id: V-FIFO-5
+  group: FIFO
+  check: In DUT_FIFO_TX, every 32-bit word written while DUT_FIFO_TX.f_full=0 (under write-only and read-only sequencing without
+    reset) is eventually presented unchanged on DUT_FIFO_TX.data_out in strict First-In, First-Out order as reads occur, with
+    no entries lost or duplicated.
+  signals:
+  - PCLK
+  - RESET_N
+  - DUT_FIFO_TX.wr_en
+  - DUT_FIFO_TX.rd_en
+  - DUT_FIFO_TX.f_full
+  - DUT_FIFO_TX.f_empty
+  - DUT_FIFO_TX.data_in
+  - DUT_FIFO_TX.data_out
+  - DUT_FIFO_TX.wr_ptr
+  - DUT_FIFO_TX.rd_ptr
+  - DUT_FIFO_TX.counter
+  source: §5.3, §6.2; FIFO semantics
+  trust: high
+- id: V-FIFO-6
+  group: FIFO
+  check: In DUT_FIFO_RX, when RESET_N=0 and a write-only operation occurs (DUT_FIFO_RX.wr_en=1, DUT_FIFO_RX.rd_en=0) while
+    DUT_FIFO_RX.f_full=0, DUT_FIFO_RX.data_in is stored at DUT_FIFO_RX.mem at the current DUT_FIFO_RX.wr_ptr, DUT_FIFO_RX.wr_ptr
+    advances by 1 (wrapping across its 4-bit range), and DUT_FIFO_RX.counter increments by 1 from the next clock edge.
+  signals:
+  - PCLK
+  - RESET_N
+  - DUT_FIFO_RX.wr_en
+  - DUT_FIFO_RX.rd_en
+  - DUT_FIFO_RX.f_full
+  - DUT_FIFO_RX.data_in
+  - DUT_FIFO_RX.mem
+  - DUT_FIFO_RX.wr_ptr
+  - DUT_FIFO_RX.counter
+  source: §5.3, §6.2; FIFO semantics
+  trust: high
+- id: V-FIFO-7
+  group: FIFO
+  check: In DUT_FIFO_RX, when RESET_N=0 and a read-only operation occurs (DUT_FIFO_RX.rd_en=1, DUT_FIFO_RX.wr_en=0) while
+    DUT_FIFO_RX.f_empty=0, DUT_FIFO_RX.rd_ptr advances by 1 (wrapping across its 4-bit range) and DUT_FIFO_RX.counter decrements
+    by 1 from the next clock edge.
+  signals:
+  - PCLK
+  - RESET_N
+  - DUT_FIFO_RX.rd_en
+  - DUT_FIFO_RX.wr_en
+  - DUT_FIFO_RX.f_empty
+  - DUT_FIFO_RX.rd_ptr
+  - DUT_FIFO_RX.counter
+  source: §5.3, §6.2; FIFO semantics
+  trust: high
+- id: V-FIFO-8
+  group: FIFO
+  check: In DUT_FIFO_RX, DUT_FIFO_RX.f_empty is asserted (1) in the same cycle if and only if DUT_FIFO_RX.counter == 0, and
+    DUT_FIFO_RX.data_out reflects DUT_FIFO_RX.mem at the current DUT_FIFO_RX.rd_ptr.
+  signals:
+  - DUT_FIFO_RX.f_empty
+  - DUT_FIFO_RX.counter
+  - DUT_FIFO_RX.data_out
+  - DUT_FIFO_RX.rd_ptr
+  - DUT_FIFO_RX.mem
+  source: §5.3, §6.2; FIFO semantics
+  trust: high
+- id: V-FIFO-9
+  group: FIFO
+  check: In DUT_FIFO_RX, when RESET_N=0 and neither write nor read occurs (DUT_FIFO_RX.wr_en=0, DUT_FIFO_RX.rd_en=0), DUT_FIFO_RX.wr_ptr,
+    DUT_FIFO_RX.rd_ptr, and DUT_FIFO_RX.counter remain unchanged across the clock edge.
+  signals:
+  - PCLK
+  - RESET_N
+  - DUT_FIFO_RX.wr_en
+  - DUT_FIFO_RX.rd_en
+  - DUT_FIFO_RX.wr_ptr
+  - DUT_FIFO_RX.rd_ptr
+  - DUT_FIFO_RX.counter
+  source: §5.3, §6.2; FIFO semantics
+  trust: high
+- id: V-FIFO-10
+  group: FIFO
+  check: In DUT_FIFO_RX, every 32-bit word written while DUT_FIFO_RX.f_full=0 (under write-only and read-only sequencing without
+    reset) is eventually presented unchanged on DUT_FIFO_RX.data_out in strict First-In, First-Out order as reads occur, with
+    no entries lost or duplicated.
+  signals:
+  - PCLK
+  - RESET_N
+  - DUT_FIFO_RX.wr_en
+  - DUT_FIFO_RX.rd_en
+  - DUT_FIFO_RX.f_full
+  - DUT_FIFO_RX.f_empty
+  - DUT_FIFO_RX.data_in
+  - DUT_FIFO_RX.data_out
+  - DUT_FIFO_RX.wr_ptr
+  - DUT_FIFO_RX.rd_ptr
+  - DUT_FIFO_RX.counter
+  source: §5.3, §6.2; FIFO semantics
+  trust: high
+- id: V-FIFO-11
+  group: FIFO
+  check: 'Open: Whether DUT_FIFO_TX.f_full and DUT_FIFO_RX.f_full assert at occupancy counter == 15 (15-entry usable depth)
+    or at 16 entries (full 2^4 depth for address width 4) must be decided.'
+  signals:
+  - DUT_FIFO_TX.f_full
+  - DUT_FIFO_TX.counter
+  - DUT_FIFO_RX.f_full
+  - DUT_FIFO_RX.counter
+  source: §5.3, §8; FIFO semantics
+  trust: open
+- id: V-FIFO-12
+  group: FIFO
+  check: 'Open: Intended behavior of DUT_FIFO_TX and DUT_FIFO_RX during simultaneous write and read (wr_en=1 and rd_en=1),
+    write when full (f_full=1), and read when empty (f_empty=1) must be decided.'
+  signals:
+  - DUT_FIFO_TX.wr_en
+  - DUT_FIFO_TX.rd_en
+  - DUT_FIFO_TX.f_full
+  - DUT_FIFO_TX.f_empty
+  - DUT_FIFO_TX.counter
+  - DUT_FIFO_RX.wr_en
+  - DUT_FIFO_RX.rd_en
+  - DUT_FIFO_RX.f_full
+  - DUT_FIFO_RX.f_empty
+  - DUT_FIFO_RX.counter
+  source: §5.3, §6.2; FIFO semantics
+  trust: open
+- id: V-FIFO-13
+  group: FIFO
+  check: 'Open: Whether sequential logic inside DUT_FIFO_TX and DUT_FIFO_RX is clocked on posedge clock (PCLK), matching DUT_APB
+    and DUT_I2C_INTERNAL_RX_TX, must be confirmed.'
+  signals:
+  - PCLK
+  - DUT_FIFO_TX.clock
+  - DUT_FIFO_TX.counter
+  - DUT_FIFO_RX.clock
+  - DUT_FIFO_RX.counter
+  source: §6.2, §7
+  trust: open
+- id: V-FIFO-14
+  group: FIFO
+  check: 'Open: Whether DUT_FIFO_TX.f_full (wired to w_full) should connect to DUT_I2C_INTERNAL_RX_TX.fifo_tx_f_full (wired
+    to TX_F_FULL), and how DUT_I2C_INTERNAL_RX_TX uses fifo_tx_f_full and fifo_rx_f_full, must be confirmed.'
+  signals:
+  - DUT_FIFO_TX.f_full
+  - w_full
+  - TX_F_FULL
+  - DUT_I2C_INTERNAL_RX_TX.fifo_tx_f_full
+  - DUT_FIFO_RX.f_full
+  - RX_F_FULL
+  - DUT_I2C_INTERNAL_RX_TX.fifo_rx_f_full
+  source: §5.1, §6.2, §6.3
+  trust: open
+- id: V-TX-1
+  group: TX
+  check: When PRESETn=1, TX mode is selected (DUT_I2C_INTERNAL_RX_TX.DATA_CONFIG_REG[1:0] == 2'b10), TX FIFO is non-empty
+    (DUT_I2C_INTERNAL_RX_TX.fifo_tx_f_empty == 0), timeout gating allows progress, and each byte phase receives ACK, DUT_I2C_INTERNAL_RX_TX.state_tx
+    eventually advances from IDLE through START, CONTROLIN_* (plus acknowledge sampling), ADDRESS_* (plus acknowledge sampling),
+    DATA0_* (plus acknowledge sampling), DATA1_* (plus acknowledge sampling), and STOP in that order.
+  signals:
+  - PRESETn
+  - DUT_I2C_INTERNAL_RX_TX.DATA_CONFIG_REG
+  - DUT_I2C_INTERNAL_RX_TX.fifo_tx_f_empty
+  - DUT_I2C_INTERNAL_RX_TX.count_timeout
+  - DUT_I2C_INTERNAL_RX_TX.TIMEOUT_TX
+  - DUT_I2C_INTERNAL_RX_TX.state_tx
+  - DUT_I2C_INTERNAL_RX_TX.count_tx
+  - DUT_I2C_INTERNAL_RX_TX.RESPONSE
+  - IDLE
+  - START
+  - CONTROLIN_*
+  - ADDRESS_*
+  - DATA0_*
+  - DATA1_*
+  - STOP
+  - TX mode
+  - ACK
+  source: §4.3, §4.5, §5.4
+  trust: high
+- id: V-TX-2
+  group: TX
+  check: When TX mode is not selected (DUT_I2C_INTERNAL_RX_TX.DATA_CONFIG_REG[1:0] != 2'b10) or TX FIFO is empty (DUT_I2C_INTERNAL_RX_TX.fifo_tx_f_empty
+    == 1), DUT_I2C_INTERNAL_RX_TX.state_tx never transitions from IDLE to START.
+  signals:
+  - PRESETn
+  - DUT_I2C_INTERNAL_RX_TX.DATA_CONFIG_REG
+  - DUT_I2C_INTERNAL_RX_TX.fifo_tx_f_empty
+  - DUT_I2C_INTERNAL_RX_TX.state_tx
+  - IDLE
+  - START
+  - TX mode
+  source: §4.1, §4.3
+  trust: high
+- id: V-TX-3
+  group: TX
+  check: During TX mode serial transfers, DUT_I2C_INTERNAL_RX_TX.count_send_data is compared against DUT_I2C_INTERNAL_RX_TX.DATA_CONFIG_REG[13:2]
+    to pace TX phase timing, so larger configured divisor values yield longer serial phase durations.
+  signals:
+  - PCLK
+  - PRESETn
+  - DUT_I2C_INTERNAL_RX_TX.DATA_CONFIG_REG
+  - DUT_I2C_INTERNAL_RX_TX.count_send_data
+  - DUT_I2C_INTERNAL_RX_TX.state_tx
+  - TX mode
+  source: §4.1, §5.4
+  trust: high
+- id: V-TX-4
+  group: TX
+  check: In TX IDLE conditions, DUT_I2C_INTERNAL_RX_TX.count_timeout is maintained and compared against DUT_I2C_INTERNAL_RX_TX.TIMEOUT_TX
+    to guard TX transfer start progression from IDLE.
+  signals:
+  - PCLK
+  - PRESETn
+  - DUT_I2C_INTERNAL_RX_TX.count_timeout
+  - DUT_I2C_INTERNAL_RX_TX.TIMEOUT_TX
+  - DUT_I2C_INTERNAL_RX_TX.state_tx
+  - IDLE
+  - START
+  - TX mode
+  source: §4.3, §4.5, §5.4
+  trust: high
+- id: V-TX-5
+  group: TX
+  check: During the TX START phase, SDA transitions from HIGH to LOW while SCL is HIGH to generate a valid I2C START condition.
+  signals:
+  - DUT_I2C_INTERNAL_RX_TX.state_tx
+  - SDA
+  - SCL
+  - START
+  - TX mode
+  source: §4.3; I2C Bus Specification
+  trust: high
+- id: V-TX-6
+  group: TX
+  check: During the TX STOP phase, SDA transitions from LOW to HIGH while SCL is HIGH to generate a valid I2C STOP condition.
+  signals:
+  - DUT_I2C_INTERNAL_RX_TX.state_tx
+  - SDA
+  - SCL
+  - STOP
+  - TX mode
+  source: §4.3; I2C Bus Specification
+  trust: high
+- id: V-TX-7
+  group: TX
+  check: During active TX byte phases (CONTROLIN_*, ADDRESS_*, DATA0_*, DATA1_*) outside START and STOP conditions, SDA driven
+    by the controller remains stable while SCL is HIGH and changes only while SCL is LOW.
+  signals:
+  - DUT_I2C_INTERNAL_RX_TX.state_tx
+  - SDA
+  - SCL
+  - SDA_ENABLE
+  - CONTROLIN_*
+  - ADDRESS_*
+  - DATA0_*
+  - DATA1_*
+  - START
+  - STOP
+  - TX mode
+  source: §4.3; I2C Bus Specification
+  trust: high
+- id: V-TX-8
+  group: TX
+  check: Each 8-bit TX byte phase (CONTROLIN_*, ADDRESS_*, DATA0_*, DATA1_*) is followed by a 1-bit acknowledge response state
+    in which DUT_I2C_INTERNAL_RX_TX.RESPONSE captures SDA (SDA LOW indicating ACK, SDA HIGH indicating NACK).
+  signals:
+  - DUT_I2C_INTERNAL_RX_TX.state_tx
+  - DUT_I2C_INTERNAL_RX_TX.RESPONSE
+  - SDA
+  - SCL
+  - CONTROLIN_*
+  - ADDRESS_*
+  - DATA0_*
+  - DATA1_*
+  - ACK
+  - NACK response
+  - TX mode
+  source: §4.3, §5.4; I2C Bus Specification
+  trust: high
+- id: V-TX-9
+  group: TX
+  check: When a NACK response is sampled during a TX acknowledge response state, DUT_I2C_INTERNAL_RX_TX.state_tx enters the
+    NACK restart/retry path and re-attempts transfer progression according to DUT_I2C_INTERNAL_RX_TX.count_tx without asserting
+    DUT_I2C_INTERNAL_RX_TX.fifo_tx_rd_en for the unacknowledged transfer.
+  signals:
+  - DUT_I2C_INTERNAL_RX_TX.state_tx
+  - DUT_I2C_INTERNAL_RX_TX.RESPONSE
+  - DUT_I2C_INTERNAL_RX_TX.count_tx
+  - DUT_I2C_INTERNAL_RX_TX.fifo_tx_rd_en
+  - NACK
+  - NACK response
+  - TX mode
+  source: §4.3, §5.4
+  trust: high
+- id: V-TX-10
+  group: TX
+  check: Only after the final TX acknowledge response phase (following DATA1_*) completes with ACK, DUT_I2C_INTERNAL_RX_TX.fifo_tx_rd_en
+    (TX_RD_EN / DUT_FIFO_TX.rd_en) is asserted to advance DUT_FIFO_TX by one entry, at most once per completed 32-bit TX transfer.
+  signals:
+  - DUT_I2C_INTERNAL_RX_TX.state_tx
+  - DUT_I2C_INTERNAL_RX_TX.RESPONSE
+  - DUT_I2C_INTERNAL_RX_TX.fifo_tx_rd_en
+  - TX_RD_EN
+  - DUT_FIFO_TX.rd_en
+  - DATA1_*
+  - ACK
+  - TX mode
+  source: §4.3
+  trust: high
+- id: V-TX-11
+  group: TX
+  check: DUT_I2C_INTERNAL_RX_TX.fifo_tx_rd_en is never asserted when DUT_I2C_INTERNAL_RX_TX.fifo_tx_f_empty is 1 or when TX
+    mode is not selected (DUT_I2C_INTERNAL_RX_TX.DATA_CONFIG_REG[1:0] != 2'b10).
+  signals:
+  - DUT_I2C_INTERNAL_RX_TX.fifo_tx_rd_en
+  - DUT_I2C_INTERNAL_RX_TX.fifo_tx_f_empty
+  - DUT_I2C_INTERNAL_RX_TX.DATA_CONFIG_REG
+  - TX mode
+  source: §4.1, §4.3
+  trust: high
+- id: V-TX-12
+  group: TX
+  check: In TX mode, each 32-bit entry consumed from DUT_I2C_INTERNAL_RX_TX.fifo_tx_data_out is serialized across the CONTROLIN_*,
+    ADDRESS_*, DATA0_*, and DATA1_* byte phases onto SDA synchronized with SCL; exact byte-slice mapping and per-byte bit
+    ordering are provisional pending confirmation.
+  signals:
+  - DUT_I2C_INTERNAL_RX_TX.fifo_tx_data_out
+  - TX_DATA_OUT
+  - DUT_I2C_INTERNAL_RX_TX.state_tx
+  - DUT_I2C_INTERNAL_RX_TX.count_tx
+  - SDA
+  - SCL
+  - CONTROLIN_*
+  - ADDRESS_*
+  - DATA0_*
+  - DATA1_*
+  - TX mode
+  source: §4.2, §4.3, §8
+  trust: medium
+- id: V-TX-13
+  group: TX
+  check: 'Open: The exact bit-slice mapping of 32-bit TX and RX FIFO words to CONTROLIN_*, ADDRESS_*, DATA0_*, and DATA1_*
+    bytes, and whether each byte is serialized and deserialized MSB-first per standard I2C or LSB-first, must be confirmed.'
+  signals:
+  - DUT_I2C_INTERNAL_RX_TX.fifo_tx_data_out
+  - DUT_I2C_INTERNAL_RX_TX.fifo_rx_data_in
+  - SDA
+  - CONTROLIN_*
+  - ADDRESS_*
+  - DATA0_*
+  - DATA1_*
+  source: §4.2, §4.3, §4.4, §8; I2C Bus Specification
+  trust: open
+- id: V-TX-14
+  group: TX
+  check: 'Open: How the 12-bit DUT_I2C_INTERNAL_RX_TX.count_timeout is compared against the 14-bit DUT_I2C_INTERNAL_RX_TX.TIMEOUT_TX
+    during TX IDLE conditions (bit slice, comparison operator, and action when timeout is reached) must be decided.'
+  signals:
+  - DUT_I2C_INTERNAL_RX_TX.count_timeout
+  - DUT_I2C_INTERNAL_RX_TX.TIMEOUT_TX
+  - DUT_I2C_INTERNAL_RX_TX.state_tx
+  - IDLE
+  source: §4.5, §5.4
+  trust: open
+- id: V-TX-15
+  group: TX
+  check: 'Open: Exact SDA logic polarity for ACK versus NACK in DUT_I2C_INTERNAL_RX_TX.RESPONSE, which phase the TX NACK retry
+    path restarts from, whether there is a retry limit or ERROR assertion on repeated NACKs, and exact branching in RX delay/NACK
+    states must be confirmed.'
+  signals:
+  - SDA
+  - DUT_I2C_INTERNAL_RX_TX.RESPONSE
+  - DUT_I2C_INTERNAL_RX_TX.state_tx
+  - DUT_I2C_INTERNAL_RX_TX.count_tx
+  - DUT_I2C_INTERNAL_RX_TX.state_rx
+  - DUT_I2C_INTERNAL_RX_TX.ERROR
+  - NACK
+  - ACK
+  - NACK response
+  source: §4.3, §4.4, §5.4
+  trust: open
+- id: V-RX-1
+  group: RX
+  check: When PRESETn=1 and RX mode is selected (DUT_I2C_INTERNAL_RX_TX.DATA_CONFIG_REG[1:0] == 2'b01) with valid I2C bus
+    activity on SDA and SCL, DUT_I2C_INTERNAL_RX_TX.state_rx progresses across CONTROLIN_*, ADDRESS_*, DATA0_*, and DATA1_*
+    phase groups controlled by DUT_I2C_INTERNAL_RX_TX.count_rx, sampling SDA gated by DUT_I2C_INTERNAL_RX_TX.count_receive_data
+    compared to DATA_CONFIG_REG[13:2] and SCL level checks, and reconstructs the four received bytes into DUT_I2C_INTERNAL_RX_TX.fifo_rx_data_in[31:0];
+    exact per-byte bit ordering is provisional pending confirmation.
+  signals:
+  - PRESETn
+  - DUT_I2C_INTERNAL_RX_TX.DATA_CONFIG_REG
+  - DUT_I2C_INTERNAL_RX_TX.state_rx
+  - DUT_I2C_INTERNAL_RX_TX.count_receive_data
+  - DUT_I2C_INTERNAL_RX_TX.count_rx
+  - DUT_I2C_INTERNAL_RX_TX.fifo_rx_data_in
+  - SDA
+  - SCL
+  - CONTROLIN_*
+  - ADDRESS_*
+  - DATA0_*
+  - DATA1_*
+  - RX mode
+  source: §4.4, §5.4, §8
+  trust: medium
+- id: V-RX-2
+  group: RX
+  check: During RX mode operation, DUT_I2C_INTERNAL_RX_TX.count_receive_data is compared against DUT_I2C_INTERNAL_RX_TX.DATA_CONFIG_REG[13:2]
+    and combined with SCL level checks to gate RX SDA sampling and state progression.
+  signals:
+  - PCLK
+  - PRESETn
+  - DUT_I2C_INTERNAL_RX_TX.DATA_CONFIG_REG
+  - DUT_I2C_INTERNAL_RX_TX.count_receive_data
+  - DUT_I2C_INTERNAL_RX_TX.state_rx
+  - SCL
+  - RX mode
+  source: §4.1, §4.4, §5.4
+  trust: high
+- id: V-RX-3
+  group: RX
+  check: During RX acknowledge response phases, DUT_I2C_INTERNAL_RX_TX.RESPONSE captures the acknowledge state from SDA, and
+    DUT_I2C_INTERNAL_RX_TX.state_rx branches accordingly through normal progression or delay/NACK handling before transitioning
+    to STOP or IDLE.
+  signals:
+  - DUT_I2C_INTERNAL_RX_TX.state_rx
+  - DUT_I2C_INTERNAL_RX_TX.RESPONSE
+  - SDA
+  - NACK
+  - STOP
+  - IDLE
+  - ACK
+  - NACK response
+  - RX mode
+  source: §4.4, §5.4; I2C Bus Specification
+  trust: high
+- id: V-RX-4
+  group: RX
+  check: When RX mode is not selected (DUT_I2C_INTERNAL_RX_TX.DATA_CONFIG_REG[1:0] != 2'b01), DUT_I2C_INTERNAL_RX_TX.state_rx
+    never leaves IDLE to initiate a new receive sequence.
+  signals:
+  - PRESETn
+  - DUT_I2C_INTERNAL_RX_TX.DATA_CONFIG_REG
+  - DUT_I2C_INTERNAL_RX_TX.state_rx
+  - IDLE
+  - RX mode
+  source: §4.1, §4.4
+  trust: high
+- id: V-RX-5
+  group: RX
+  check: 'Open: Whether DUT_I2C_INTERNAL_RX_TX.fifo_rx_wr_en (RX_WRITE_ENA / DUT_FIFO_RX.wr_en) must be asserted in normal
+    RX mode sequencing to push each assembled 32-bit word on DUT_I2C_INTERNAL_RX_TX.fifo_rx_data_in into DUT_FIFO_RX, or whether
+    the current RTL omission is a defect to be fixed, must be decided.'
+  signals:
+  - DUT_I2C_INTERNAL_RX_TX.fifo_rx_wr_en
+  - RX_WRITE_ENA
+  - DUT_FIFO_RX.wr_en
+  - DUT_I2C_INTERNAL_RX_TX.fifo_rx_data_in
+  - RX_DATA_IN
+  - DUT_FIFO_RX.data_in
+  - DUT_I2C_INTERNAL_RX_TX.state_rx
+  - RX mode
+  source: §4.2, §6.3, §8
+  trust: open
+- id: V-RX-6
+  group: RX
+  check: 'Open: Whether DUT_I2C_INTERNAL_RX_TX acts as an I2C master (driving SCL and START/STOP) or as an I2C slave (sampling
+    externally driven SCL and SDA) in RX mode (DATA_CONFIG_REG[1:0] == 2''b01) must be confirmed.'
+  signals:
+  - DUT_I2C_INTERNAL_RX_TX.DATA_CONFIG_REG
+  - DUT_I2C_INTERNAL_RX_TX.state_rx
+  - SCL
+  - SDA
+  - SCL_ENABLE
+  - SDA_ENABLE
+  - RX mode
+  source: §4.4, §5.4
+  trust: open
+- id: V-STAT-1
+  group: Status
+  check: PSLVERR continuously mirrors DUT_APB.ERROR (wired through error from DUT_I2C_INTERNAL_RX_TX.ERROR) combinationally
+    in the same cycle.
+  signals:
+  - PSLVERR
+  - DUT_APB.ERROR
+  - error
+  - DUT_I2C_INTERNAL_RX_TX.ERROR
+  source: §3, §3.1, §4.5, §5.2
+  trust: high
+- id: V-STAT-2
+  group: Status
+  check: INT_TX continuously mirrors DUT_APB.TX_EMPTY (wired through tx_empty from DUT_I2C_INTERNAL_RX_TX.TX_EMPTY) combinationally
+    as a level status output in the same cycle, and INT_RX continuously mirrors DUT_APB.RX_EMPTY (wired through rx_empty from
+    DUT_I2C_INTERNAL_RX_TX.RX_EMPTY) combinationally as a level status output in the same cycle.
+  signals:
+  - INT_TX
+  - DUT_APB.TX_EMPTY
+  - tx_empty
+  - DUT_I2C_INTERNAL_RX_TX.TX_EMPTY
+  - INT_RX
+  - DUT_APB.RX_EMPTY
+  - rx_empty
+  - DUT_I2C_INTERNAL_RX_TX.RX_EMPTY
+  source: §3, §3.1, §4.5, §5.2, §8
+  trust: high
+- id: V-STAT-3
+  group: Status
+  check: In the current implementation, when DUT_I2C_INTERNAL_RX_TX.DATA_CONFIG_REG[1:0] == 2'b11 (ERROR mode), DUT_I2C_INTERNAL_RX_TX.ERROR
+    is asserted HIGH and propagates to PSLVERR; when DATA_CONFIG_REG[1:0] != 2'b11, mode-selected ERROR is deasserted.
+  signals:
+  - DUT_I2C_INTERNAL_RX_TX.DATA_CONFIG_REG
+  - DUT_I2C_INTERNAL_RX_TX.ERROR
+  - error
+  - PSLVERR
+  - ERROR mode
+  source: §4.1, §4.5, §8
+  trust: medium
+- id: V-STAT-4
+  group: Status
+  check: 'Open: Whether directly mirroring DUT_I2C_INTERNAL_RX_TX.TX_EMPTY and RX_EMPTY onto INT_TX and INT_RX is the final
+    intended interrupt behavior, and whether TX_EMPTY and RX_EMPTY directly mirror DUT_FIFO_TX.f_empty and DUT_FIFO_RX.f_empty,
+    must be confirmed.'
+  signals:
+  - INT_TX
+  - INT_RX
+  - DUT_I2C_INTERNAL_RX_TX.TX_EMPTY
+  - DUT_I2C_INTERNAL_RX_TX.RX_EMPTY
+  - DUT_FIFO_TX.f_empty
+  - DUT_FIFO_RX.f_empty
+  source: §3, §4.5, §6.3, §8
+  trust: open
+- id: V-STAT-5
+  group: Status
+  check: 'Open: Whether DATA_CONFIG_REG[1:0] == 2''b11 permanently drives PSLVERR continuously even outside active APB Access
+    phases (contradicting AMBA APB recommendation), or whether PSLVERR should be qualified by active APB Access phases and/or
+    additional error conditions, must be decided.'
+  signals:
+  - DUT_I2C_INTERNAL_RX_TX.DATA_CONFIG_REG
+  - DUT_I2C_INTERNAL_RX_TX.ERROR
+  - PSLVERR
+  - PSELx
+  - PENABLE
+  - PREADY
+  - ERROR mode
+  source: §3.1, §4.1, §4.5, §5.2, §8; AMBA APB
+  trust: open
+- id: V-LINE-1
+  group: LineCtrl
+  check: Top-level SDA_ENABLE directly reflects DUT_I2C_INTERNAL_RX_TX.ENABLE_SDA and top-level SCL_ENABLE directly reflects
+    DUT_I2C_INTERNAL_RX_TX.ENABLE_SCL in the same cycle, indicating mode-dependent SDA and SCL drive-control phases.
+  signals:
+  - SDA_ENABLE
+  - DUT_I2C_INTERNAL_RX_TX.ENABLE_SDA
+  - SCL_ENABLE
+  - DUT_I2C_INTERNAL_RX_TX.ENABLE_SCL
+  - DUT_I2C_INTERNAL_RX_TX.DATA_CONFIG_REG
+  source: §3, §5.4, §6.3
+  trust: high
+- id: V-LINE-2
+  group: LineCtrl
+  check: When operating in IDLE mode (DATA_CONFIG_REG[1:0] == 2'b00) or ERROR mode (DATA_CONFIG_REG[1:0] == 2'b11) with both
+    TX and RX state machines in IDLE, the controller never initiates active START, byte-transfer, or STOP serial activity
+    on SDA or SCL.
+  signals:
+  - DUT_I2C_INTERNAL_RX_TX.DATA_CONFIG_REG
+  - DUT_I2C_INTERNAL_RX_TX.state_tx
+  - DUT_I2C_INTERNAL_RX_TX.state_rx
+  - SDA
+  - SCL
+  - SDA_ENABLE
+  - SCL_ENABLE
+  - IDLE
+  - IDLE mode
+  - ERROR mode
+  source: §4.1, §5.4
+  trust: high
+- id: V-LINE-3
+  group: LineCtrl
+  check: 'Open: Exact polarity and assertion timing of SDA_ENABLE (DUT_I2C_INTERNAL_RX_TX.ENABLE_SDA) and SCL_ENABLE (DUT_I2C_INTERNAL_RX_TX.ENABLE_SCL)
+    across TX, RX, IDLE, and ERROR modes, and whether SDA and SCL internal drivers implement open-drain (drive 0 or high-Z)
+    signaling, must be confirmed.'
+  signals:
+  - SDA_ENABLE
+  - DUT_I2C_INTERNAL_RX_TX.ENABLE_SDA
+  - SCL_ENABLE
+  - DUT_I2C_INTERNAL_RX_TX.ENABLE_SCL
+  - SDA
+  - SCL
+  - DUT_I2C_INTERNAL_RX_TX.DATA_CONFIG_REG
+  source: §3, §5.4, §6.3, §8; I2C Bus Specification
+  trust: open
+- id: V-E2E-1
+  group: E2E
+  check: 'End-to-end TX path: After reset deassertion and programming configuration (TX mode, DATA_CONFIG_REG[1:0] == 2''b10,
+    valid timing divisor) and timeout registers, every 32-bit word written via APB to 0x0000_0000 while DUT_FIFO_TX.f_full=0
+    is eventually serialized onto SDA and SCL across START, CONTROLIN_*, ADDRESS_*, DATA0_*, DATA1_*, and STOP (given ACK
+    responses and timeout allowing progress) in the exact APB write order, exactly once, asserting DUT_I2C_INTERNAL_RX_TX.fifo_tx_rd_en
+    once per word; exact per-byte bit ordering is provisional pending confirmation.'
+  signals:
+  - PCLK
+  - PRESETn
+  - PADDR
+  - PWRITE
+  - PSELx
+  - PENABLE
+  - PWDATA
+  - PREADY
+  - DUT_APB.WR_ENA
+  - DUT_FIFO_TX.f_full
+  - DUT_FIFO_TX.f_empty
+  - DUT_I2C_INTERNAL_RX_TX.DATA_CONFIG_REG
+  - DUT_I2C_INTERNAL_RX_TX.TIMEOUT_TX
+  - DUT_I2C_INTERNAL_RX_TX.fifo_tx_rd_en
+  - DUT_I2C_INTERNAL_RX_TX.state_tx
+  - SDA
+  - SCL
+  - TX mode
+  - ACK
+  source: §4.1, §4.2, §4.3, §4.5, §4.6, §5.3, §8
+  trust: medium
+- id: V-E2E-2
+  group: E2E
+  check: 'End-to-end RX-FIFO-to-APB read path: Every 32-bit entry stored in DUT_FIFO_RX is returned unchanged on PRDATA in
+    strict First-In, First-Out order across successive accepted APB reads at 0x0000_0004 (PSELx=1, PENABLE=1, PWRITE=0, PREADY=1)
+    while DUT_FIFO_RX.f_empty=0, advancing DUT_FIFO_RX by exactly one entry per APB read with no entries lost or duplicated.'
+  signals:
+  - PCLK
+  - PRESETn
+  - PADDR
+  - PWRITE
+  - PSELx
+  - PENABLE
+  - PREADY
+  - PRDATA
+  - DUT_APB.RD_ENA
+  - DUT_FIFO_RX.f_empty
+  - DUT_FIFO_RX.data_out
+  - DUT_FIFO_RX.rd_ptr
+  - DUT_FIFO_RX.counter
+  - APB read
+  source: §3.1, §4.1, §4.2, §5.2, §5.3; AMBA APB; FIFO semantics
+  trust: high
+- id: V-E2E-3
+  group: E2E
+  check: 'Open: End-to-end I2C-to-APB RX path (serial SDA/SCL reception in RX mode through DUT_I2C_INTERNAL_RX_TX.fifo_rx_data_in
+    and DUT_I2C_INTERNAL_RX_TX.fifo_rx_wr_en into DUT_FIFO_RX and out on PRDATA via APB reads at 0x0000_0004) depends on deciding
+    whether fifo_rx_wr_en must assert in normal RX sequencing and confirming per-byte bit ordering.'
+  signals:
+  - SDA
+  - SCL
+  - DUT_I2C_INTERNAL_RX_TX.DATA_CONFIG_REG
+  - DUT_I2C_INTERNAL_RX_TX.state_rx
+  - DUT_I2C_INTERNAL_RX_TX.fifo_rx_data_in
+  - DUT_I2C_INTERNAL_RX_TX.fifo_rx_wr_en
+  - DUT_FIFO_RX.wr_en
+  - DUT_FIFO_RX.data_out
+  - PRDATA
+  - PADDR
+  - PWRITE
+  - PSELx
+  - PENABLE
+  - PREADY
+  - RX mode
+  source: §4.2, §4.4, §8
+  trust: open
+covers:
+- id: COV-1
+  text: Reset assertion (PRESETn=0, RESET_N=1) followed by deassertion (PRESETn=1, RESET_N=0) leaving DUT_FIFO_TX and DUT_FIFO_RX
+    empty and both TX and RX state machines in IDLE.
+  signals:
+  - PCLK
+  - PRESETn
+  - RESET_N
+  - DUT_FIFO_TX.f_empty
+  - DUT_FIFO_RX.f_empty
+  - DUT_I2C_INTERNAL_RX_TX.state_tx
+  - DUT_I2C_INTERNAL_RX_TX.state_rx
+  - IDLE
+  source: §4.6, §7
+- id: COV-2
+  text: Complete APB write handshake (Setup phase followed by Access phase with PREADY=1) to TX FIFO address 0x0000_0000 asserting
+    DUT_APB.WR_ENA and driving PWDATA onto DUT_APB.WRITE_DATA_ON_TX.
+  signals:
+  - PSELx
+  - PENABLE
+  - PWRITE
+  - PADDR
+  - PWDATA
+  - PREADY
+  - DUT_APB.WR_ENA
+  - DUT_APB.WRITE_DATA_ON_TX
+  - APB write
+  source: §3.1, §4.1, §5.2; AMBA APB
+- id: COV-3
+  text: Complete APB read handshake (Setup phase followed by Access phase with PREADY=1) at RX FIFO address 0x0000_0004 asserting
+    DUT_APB.RD_ENA and returning RX FIFO data on PRDATA.
+  signals:
+  - PSELx
+  - PENABLE
+  - PWRITE
+  - PADDR
+  - PREADY
+  - PRDATA
+  - DUT_APB.RD_ENA
+  - APB read
+  source: §3.1, §4.1, §5.2; AMBA APB
+- id: COV-4
+  text: Complete APB write handshake to configuration register address 0x0000_0008 updating DUT_APB.INTERNAL_I2C_REGISTER_CONFIG
+    with non-zero timing divisor bits [13:2].
+  signals:
+  - PSELx
+  - PENABLE
+  - PWRITE
+  - PADDR
+  - PWDATA
+  - PREADY
+  - DUT_APB.INTERNAL_I2C_REGISTER_CONFIG
+  - APB write
+  source: §3.1, §4.1, §5.2
+- id: COV-5
+  text: Complete APB write handshake to timeout register address 0x0000_000C updating DUT_APB.INTERNAL_I2C_REGISTER_TIMEOUT
+    with both minimum and non-zero timeout values.
+  signals:
+  - PSELx
+  - PENABLE
+  - PWRITE
+  - PADDR
+  - PWDATA
+  - PREADY
+  - DUT_APB.INTERNAL_I2C_REGISTER_TIMEOUT
+  - APB write
+  source: §3.1, §4.1, §5.2
+- id: COV-6
+  text: 'Back-to-back APB transfers following reset deassertion: configuration register write (0x0000_0008), timeout register
+    write (0x0000_000C), and TX FIFO write (0x0000_0000).'
+  signals:
+  - PSELx
+  - PENABLE
+  - PWRITE
+  - PADDR
+  - PREADY
+  - DUT_APB.WR_ENA
+  - DUT_APB.INTERNAL_I2C_REGISTER_CONFIG
+  - DUT_APB.INTERNAL_I2C_REGISTER_TIMEOUT
+  source: §4.1, §4.6
+- id: COV-7
+  text: IDLE mode (DUT_I2C_INTERNAL_RX_TX.DATA_CONFIG_REG[1:0] == 2'b00) active while DUT_FIFO_TX is non-empty, with TX state
+    machine remaining in IDLE.
+  signals:
+  - DUT_I2C_INTERNAL_RX_TX.DATA_CONFIG_REG
+  - DUT_FIFO_TX.f_empty
+  - DUT_I2C_INTERNAL_RX_TX.state_tx
+  - IDLE
+  - IDLE mode
+  source: §4.1
+- id: COV-8
+  text: TX mode (DUT_I2C_INTERNAL_RX_TX.DATA_CONFIG_REG[1:0] == 2'b10) exercised with at least two distinct programmable timing
+    divisor values in DATA_CONFIG_REG[13:2], driving DUT_I2C_INTERNAL_RX_TX.count_send_data.
+  signals:
+  - DUT_I2C_INTERNAL_RX_TX.DATA_CONFIG_REG
+  - DUT_I2C_INTERNAL_RX_TX.count_send_data
+  - DUT_I2C_INTERNAL_RX_TX.state_tx
+  - TX mode
+  source: §4.1, §5.4
+- id: COV-9
+  text: RX mode (DUT_I2C_INTERNAL_RX_TX.DATA_CONFIG_REG[1:0] == 2'b01) exercised with programmable timing divisor values in
+    DATA_CONFIG_REG[13:2], driving DUT_I2C_INTERNAL_RX_TX.count_receive_data.
+  signals:
+  - DUT_I2C_INTERNAL_RX_TX.DATA_CONFIG_REG
+  - DUT_I2C_INTERNAL_RX_TX.count_receive_data
+  - DUT_I2C_INTERNAL_RX_TX.state_rx
+  - RX mode
+  source: §4.1, §4.4, §5.4
+- id: COV-10
+  text: ERROR mode (DUT_I2C_INTERNAL_RX_TX.DATA_CONFIG_REG[1:0] == 2'b11) entered to assert DUT_I2C_INTERNAL_RX_TX.ERROR and
+    PSLVERR, and subsequently exited to another mode to deassert PSLVERR.
+  signals:
+  - DUT_I2C_INTERNAL_RX_TX.DATA_CONFIG_REG
+  - DUT_I2C_INTERNAL_RX_TX.ERROR
+  - PSLVERR
+  - ERROR mode
+  source: §4.1, §4.5, §8
+- id: COV-11
+  text: Complete TX transfer traversing IDLE, START, CONTROLIN_*, ADDRESS_*, DATA0_*, DATA1_*, and STOP with ACK sampled in
+    DUT_I2C_INTERNAL_RX_TX.RESPONSE and DUT_I2C_INTERNAL_RX_TX.fifo_tx_rd_en asserted after the final response phase.
+  signals:
+  - DUT_I2C_INTERNAL_RX_TX.state_tx
+  - DUT_I2C_INTERNAL_RX_TX.count_tx
+  - DUT_I2C_INTERNAL_RX_TX.RESPONSE
+  - DUT_I2C_INTERNAL_RX_TX.fifo_tx_rd_en
+  - SDA
+  - SCL
+  - IDLE
+  - START
+  - CONTROLIN_*
+  - ADDRESS_*
+  - DATA0_*
+  - DATA1_*
+  - STOP
+  - ACK
+  - TX mode
+  source: §4.3, §5.4
+- id: COV-12
+  text: 'TX NACK exception and retry path: NACK response sampled in DUT_I2C_INTERNAL_RX_TX.RESPONSE causing DUT_I2C_INTERNAL_RX_TX.state_tx
+    to enter NACK and retry transfer progression, followed by eventual ACK completion.'
+  signals:
+  - DUT_I2C_INTERNAL_RX_TX.state_tx
+  - DUT_I2C_INTERNAL_RX_TX.RESPONSE
+  - DUT_I2C_INTERNAL_RX_TX.count_tx
+  - SDA
+  - NACK
+  - NACK response
+  - ACK
+  - TX mode
+  source: §4.3, §5.4
+- id: COV-13
+  text: 'TX timeout gating exercised: DUT_I2C_INTERNAL_RX_TX.count_timeout advancing in IDLE and reaching comparison against
+    DUT_I2C_INTERNAL_RX_TX.TIMEOUT_TX before TX transfer start progression.'
+  signals:
+  - DUT_I2C_INTERNAL_RX_TX.count_timeout
+  - DUT_I2C_INTERNAL_RX_TX.TIMEOUT_TX
+  - DUT_I2C_INTERNAL_RX_TX.state_tx
+  - IDLE
+  - START
+  - TX mode
+  source: §4.3, §4.5, §5.4
+- id: COV-14
+  text: Multiple consecutive 32-bit words drained from DUT_FIFO_TX in TX mode until DUT_FIFO_TX becomes empty (DUT_FIFO_TX.f_empty=1)
+    and INT_TX asserts.
+  signals:
+  - DUT_FIFO_TX.f_empty
+  - DUT_FIFO_TX.counter
+  - DUT_I2C_INTERNAL_RX_TX.fifo_tx_rd_en
+  - DUT_I2C_INTERNAL_RX_TX.TX_EMPTY
+  - INT_TX
+  - TX mode
+  source: §4.2, §4.3, §4.5
+- id: COV-15
+  text: Complete RX sequence traversing CONTROLIN_*, ADDRESS_*, DATA0_*, and DATA1_* phases with DUT_I2C_INTERNAL_RX_TX.count_rx
+    advancing and assembling a non-zero 32-bit word on DUT_I2C_INTERNAL_RX_TX.fifo_rx_data_in.
+  signals:
+  - DUT_I2C_INTERNAL_RX_TX.state_rx
+  - DUT_I2C_INTERNAL_RX_TX.count_rx
+  - DUT_I2C_INTERNAL_RX_TX.fifo_rx_data_in
+  - SDA
+  - SCL
+  - CONTROLIN_*
+  - ADDRESS_*
+  - DATA0_*
+  - DATA1_*
+  - RX mode
+  source: §4.4, §5.4
+- id: COV-16
+  text: RX acknowledge response phase branching through delay or NACK handling before transitioning to STOP or IDLE.
+  signals:
+  - DUT_I2C_INTERNAL_RX_TX.state_rx
+  - DUT_I2C_INTERNAL_RX_TX.RESPONSE
+  - SDA
+  - NACK
+  - STOP
+  - IDLE
+  - NACK response
+  - RX mode
+  source: §4.4, §5.4
+- id: COV-17
+  text: RX FIFO push (DUT_I2C_INTERNAL_RX_TX.fifo_rx_wr_en=1) transitioning DUT_FIFO_RX from empty to non-empty followed by
+    APB read at 0x0000_0004 draining DUT_FIFO_RX back to empty.
+  signals:
+  - DUT_I2C_INTERNAL_RX_TX.fifo_rx_wr_en
+  - DUT_FIFO_RX.f_empty
+  - DUT_FIFO_RX.counter
+  - DUT_I2C_INTERNAL_RX_TX.RX_EMPTY
+  - INT_RX
+  - DUT_APB.RD_ENA
+  - PRDATA
+  source: §4.2, §4.5, §5.3, §8
+- id: COV-18
+  text: 'DUT_FIFO_TX occupancy boundary sweep: empty (counter==0, f_empty=1) to non-empty (f_empty=0) to full (f_full=1) and
+    back to empty (f_empty=1).'
+  signals:
+  - DUT_FIFO_TX.counter
+  - DUT_FIFO_TX.f_empty
+  - DUT_FIFO_TX.f_full
+  - DUT_FIFO_TX.wr_en
+  - DUT_FIFO_TX.rd_en
+  source: §5.3, §8
+- id: COV-19
+  text: 'DUT_FIFO_TX pointer wrap-around: both DUT_FIFO_TX.wr_ptr and DUT_FIFO_TX.rd_ptr wrap from 15 to 0 while maintaining
+    FIFO data order on DUT_FIFO_TX.data_out.'
+  signals:
+  - DUT_FIFO_TX.wr_ptr
+  - DUT_FIFO_TX.rd_ptr
+  - DUT_FIFO_TX.data_out
+  - DUT_FIFO_TX.counter
+  source: §5.3; FIFO semantics
+- id: COV-20
+  text: 'DUT_FIFO_RX occupancy boundary sweep: empty (counter==0, f_empty=1) to non-empty (f_empty=0) to full (f_full=1) and
+    back to empty (f_empty=1).'
+  signals:
+  - DUT_FIFO_RX.counter
+  - DUT_FIFO_RX.f_empty
+  - DUT_FIFO_RX.f_full
+  - DUT_FIFO_RX.wr_en
+  - DUT_FIFO_RX.rd_en
+  source: §5.3, §8
+- id: COV-21
+  text: 'DUT_FIFO_RX pointer wrap-around: both DUT_FIFO_RX.wr_ptr and DUT_FIFO_RX.rd_ptr wrap from 15 to 0 while maintaining
+    FIFO data order on DUT_FIFO_RX.data_out.'
+  signals:
+  - DUT_FIFO_RX.wr_ptr
+  - DUT_FIFO_RX.rd_ptr
+  - DUT_FIFO_RX.data_out
+  - DUT_FIFO_RX.counter
+  source: §5.3; FIFO semantics
+- id: COV-22
+  text: Both assertion (1) and deassertion (0) of SDA_ENABLE and SCL_ENABLE reached across I2C operating phases.
+  signals:
+  - SDA_ENABLE
+  - SCL_ENABLE
+  - SDA
+  - SCL
+  - DUT_I2C_INTERNAL_RX_TX.state_tx
+  - DUT_I2C_INTERNAL_RX_TX.state_rx
+  source: §3, §5.4, §6.3
+- id: COV-23
+  text: 'Concurrent APB and I2C activity: APB write pushing a new 32-bit entry to DUT_FIFO_TX while DUT_I2C_INTERNAL_RX_TX
+    is actively transmitting an earlier entry on SDA and SCL.'
+  signals:
+  - PSELx
+  - PENABLE
+  - PWRITE
+  - PADDR
+  - PREADY
+  - DUT_APB.WR_ENA
+  - DUT_FIFO_TX.counter
+  - DUT_I2C_INTERNAL_RX_TX.state_tx
+  - SDA
+  - SCL
+  - TX mode
+  source: §4.2, §4.3, §5.1
+- id: COV-24
+  text: Simultaneous write and read enable assertion on DUT_FIFO_TX (DUT_APB.WR_ENA=1 and DUT_I2C_INTERNAL_RX_TX.fifo_tx_rd_en=1
+    in the same cycle) while DUT_FIFO_TX is neither empty nor full.
+  signals:
+  - DUT_APB.WR_ENA
+  - DUT_I2C_INTERNAL_RX_TX.fifo_tx_rd_en
+  - DUT_FIFO_TX.wr_en
+  - DUT_FIFO_TX.rd_en
+  - DUT_FIFO_TX.counter
+  source: §5.3, §6.2; FIFO semantics
+- id: COV-25
+  text: Both 1-to-0 and 0-to-1 transitions observed on INT_TX (mirroring TX_EMPTY) and on INT_RX (mirroring RX_EMPTY).
+  signals:
+  - INT_TX
+  - DUT_I2C_INTERNAL_RX_TX.TX_EMPTY
+  - INT_RX
+  - DUT_I2C_INTERNAL_RX_TX.RX_EMPTY
+  source: §3, §4.5, §8
+open_questions:
+- id: Q1
+  question: In normal RX mode sequencing, should module_i2c assert fifo_rx_wr_en to push assembled 32-bit words (fifo_rx_data_in)
+    into the RX FIFO, or is the current RTL omission of fifo_rx_wr_en assertion a defect to be fixed?
+  source: §4.2, §6.3, §8
+  related:
+  - V-RX-1
+  - V-RX-5
+  - V-E2E-3
+  answer: ''
+- id: Q2
+  question: Is the intended usable depth of the TX and RX FIFOs 15 entries (f_full asserted at counter==15) or 16 entries
+    (full 2^4 depth for nominal address width 4)?
+  source: §5.3, §8
+  related:
+  - V-FIFO-1
+  - V-FIFO-6
+  - V-FIFO-11
+  answer: ''
+- id: Q3
+  question: What is the exact bit-slice mapping of the 32-bit TX and RX words to the control, address, DATA0, and DATA1 bytes,
+    and should each byte be transmitted and received MSB-first per standard I2C or LSB-first?
+  source: §4.2, §4.3, §4.4, §8
+  related:
+  - V-TX-12
+  - V-TX-13
+  - V-RX-1
+  - V-E2E-1
+  - V-E2E-3
+  answer: ''
+- id: Q4
+  question: Is mirroring TX_EMPTY and RX_EMPTY directly onto INT_TX and INT_RX the final intended interrupt behavior, and
+    do TX_EMPTY and RX_EMPTY in module_i2c directly mirror fifo_tx_f_empty and fifo_rx_f_empty?
+  source: §3, §4.5, §6.3, §8
+  related:
+  - V-STAT-2
+  - V-STAT-4
+  answer: ''
+- id: Q5
+  question: Is DATA_CONFIG_REG[1:0]=2'b11 permanently defined as an error mode that continuously drives PSLVERR even outside
+    active APB transfers, or should PSLVERR only be asserted during APB Access phases and/or for additional error conditions?
+  source: §3.1, §4.1, §4.5, §5.2, §8
+  related:
+  - V-STAT-1
+  - V-STAT-3
+  - V-STAT-5
+  answer: ''
+- id: Q6
+  question: How should PREADY, PSLVERR, WR_ENA, RD_ENA, and internal registers behave when an APB access targets an unimplemented
+    address or uses an unsupported PWRITE direction (such as reading 0x0/0x8/0xC or writing 0x4)?
+  source: §3.1, §4.1, §5.2, §8
+  related:
+  - V-APB-1
+  - V-APB-3
+  - V-APB-5
+  - V-APB-9
+  - V-CFG-1
+  - V-CFG-3
+  answer: ''
+- id: Q7
+  question: Are PRESETn (in apb and module_i2c) and RESET_N (in fifo) synchronous or asynchronous resets, and what are the
+    exact post-reset values of configuration/timeout registers, FIFO pointers/counters, FSM states, and top-level outputs?
+  source: §4.6, §6.1, §6.2, §6.3, §7
+  related:
+  - V-RST-1
+  - V-RST-2
+  - V-RST-3
+  - V-RST-4
+  - V-RST-5
+  - V-RST-6
+  answer: ''
+- id: Q8
+  question: Does the fifo submodule clock its sequential logic on posedge clock (PCLK), matching apb and module_i2c?
+  source: §6.2, §7
+  related:
+  - V-FIFO-1
+  - V-FIFO-6
+  - V-FIFO-13
+  answer: ''
+- id: Q9
+  question: What is the intended FIFO behavior during simultaneous write and read (wr_en=1 and rd_en=1), write when full (f_full=1),
+    and read when empty (f_empty=1)?
+  source: §5.3, §6.2
+  related:
+  - V-FIFO-1
+  - V-FIFO-2
+  - V-FIFO-6
+  - V-FIFO-7
+  - V-FIFO-12
+  answer: ''
+- id: Q10
+  question: In top module i2c, DUT_FIFO_TX.f_full connects to wire w_full while DUT_I2C_INTERNAL_RX_TX.fifo_tx_f_full connects
+    to wire TX_F_FULL; should DUT_FIFO_TX.f_full drive fifo_tx_f_full, and how does module_i2c use fifo_tx_f_full and fifo_rx_f_full?
+  source: §5.1, §6.2, §6.3
+  related:
+  - V-FIFO-14
+  answer: ''
+- id: Q11
+  question: What is the exact timing relationship between DATA_CONFIG_REG[13:2] and serial phase duration / SCL frequency
+    (via count_send_data and count_receive_data), and is DATA_CONFIG_REG[13:2]=0 supported?
+  source: §4.1, §5.4
+  related:
+  - V-CFG-7
+  - V-TX-3
+  - V-RX-2
+  answer: ''
+- id: Q12
+  question: How is the 12-bit count_timeout compared against the 14-bit TIMEOUT_TX during TX idle conditions (which bit slice
+    and comparison operator are used, and what happens when timeout is reached)?
+  source: §4.5, §5.4
+  related:
+  - V-TX-1
+  - V-TX-4
+  - V-TX-14
+  answer: ''
+- id: Q13
+  question: Which SDA logic level corresponds to ACK versus NACK in RESPONSE, which phase does the TX NACK retry path restart
+    from, is there a retry limit or error on repeated NACKs, and what exact branching occurs in RX delay/NACK states?
+  source: §4.3, §4.4, §5.4
+  related:
+  - V-TX-8
+  - V-TX-9
+  - V-TX-15
+  - V-RX-3
+  answer: ''
+- id: Q14
+  question: What are the exact polarity and assertion timing of SDA_ENABLE (ENABLE_SDA) and SCL_ENABLE (ENABLE_SCL) across
+    TX, RX, IDLE, and ERROR modes, and do SDA and SCL use open-drain (drive 0 or high-Z) signaling?
+  source: §3, §5.4, §6.3, §8
+  related:
+  - V-LINE-1
+  - V-LINE-2
+  - V-LINE-3
+  answer: ''
+- id: Q15
+  question: In RX mode (DATA_CONFIG_REG[1:0]=2'b01), does module_i2c act as an I2C master driving SCL and START/STOP or as
+    an I2C slave sampling externally driven SCL and SDA?
+  source: §4.4, §5.4
+  related:
+  - V-RX-1
+  - V-RX-3
+  - V-RX-6
+  - V-LINE-1
+  answer: ''
+- id: Q16
+  question: Are PWDATA[31:14] ignored during writes to 0x0000_0008 and 0x0000_000C, and are the configuration and timeout
+    registers write-only or also readable over APB?
+  source: §4.1
+  related:
+  - V-CFG-1
+  - V-CFG-3
+  - V-CFG-6
+  answer: ''
+- id: Q17
+  question: What is the minimum number of PCLK cycles PRESETn must remain LOW to clear APB registers, FIFOs, and I2C FSMs,
+    must PRESETn deassertion be synchronous to PCLK, and is PRESETn allowed to re-assert mid-transfer during normal operation?
+  source: §4.6, §7
+  related:
+  - ENV-2
+  - ENV-3
+  - V-RST-2
+  - V-RST-3
+  - V-RST-4
+  - V-RST-5
+  - V-RST-6
+  answer: ''
+- id: Q18
+  question: Since i2c exposes INT_TX (empty) but no top-level TX-full flag or readable TX FIFO occupancy register, what software
+    flow-control rule (such as writing at most 15 words before waiting for INT_TX=1) is assumed to prevent TX FIFO overflow?
+  source: §3, §4.5, §5.3, §8
+  related:
+  - ENV-18
+  - V-FIFO-5
+  - V-FIFO-11
+  - V-FIFO-12
+  - V-E2E-1
+  answer: ''
+- id: Q19
+  question: For formal verification of the inout SDA and SCL ports, should external board wiring be modeled as wired-AND open-drain
+    lines with pull-ups (and how do SDA_ENABLE and SCL_ENABLE govern external tristate control), and is the external I2C peer
+    allowed to stretch SCL LOW during TX mode?
+  source: §3, §4.3, §5.4, §8; I2C Bus Specification
+  related:
+  - ENV-7
+  - ENV-8
+  - ENV-10
+  - V-TX-1
+  - V-TX-5
+  - V-TX-6
+  - V-TX-7
+  - V-LINE-3
+  answer: ''
+- id: Q20
+  question: In RX mode, what are the required SCL frequency, duty cycle, and SDA setup/hold timing constraints of the external
+    I2C peer relative to PCLK and DATA_CONFIG_REG[13:2] for module_i2c to sample RX frames reliably?
+  source: §4.4, §5.4; I2C Bus Specification
+  related:
+  - ENV-9
+  - V-RX-1
+  - V-RX-2
+  - V-RX-3
+  - V-RX-6
+  - V-E2E-3
+  answer: ''
+- id: Q21
+  question: Is APB software permitted to write 0x0000_0008 (changing operating mode or timing divisor) or 0x0000_000C (changing
+    TIMEOUT_TX) while a TX or RX serial transfer is actively in progress, or must software modify them only while the controller
+    is in IDLE?
+  source: §4.1, §4.6, §5.4
+  related:
+  - ENV-13
+  - ENV-14
+  - ENV-15
+  - V-CFG-1
+  - V-CFG-3
+  - V-TX-1
+  - V-RX-1
+  - V-E2E-1
+  answer: ''
+- id: Q22
+  question: Given the 14-bit TIMEOUT_TX register and 12-bit internal count_timeout, what range of PWDATA[13:0] values written
+    to 0x0000_000C guarantees TX transfer start progression from IDLE rather than permanently blocking TX transfers?
+  source: §4.1, §4.3, §4.5, §5.4
+  related:
+  - ENV-21
+  - V-TX-1
+  - V-TX-4
+  - V-TX-14
+  - V-E2E-1
+  answer: ''
+env_rules:
+- id: ENV-1
+  kind: clock
+  rule: PCLK is a single continuously toggling clock for all sequential logic in i2c, with rising edges (posedge PCLK) clocking
+    all synchronous transfers and state updates.
+  inputs:
+  - PCLK
+  use_for: all checks
+  trust: high
+  quote: APB and internal logic clock.
+  source: §3, §7
+  witness: PCLK toggles continuously across both reset assertion and post-reset APB and I2C transfers.
+- id: ENV-2
+  kind: reset_init
+  rule: Active-low PRESETn is asserted LOW (0) at the start of every proof for at least one rising edge of PCLK before transitioning
+    HIGH (1), and may be asserted LOW again at later cycles unless restricted by ENV-3.
+  inputs:
+  - PRESETn
+  use_for: all checks
+  trust: medium
+  quote: Integration should ensure reset assertion long enough to clear APB registers, FIFO pointers/counters, and I2C FSM
+    state.
+  source: §3, §4.6, §7
+  witness: PRESETn is held LOW for multiple consecutive PCLK rising edges at start-up, deasserts HIGH, and in reset checks
+    asserts LOW again after non-idle activity.
+- id: ENV-3
+  kind: reset_init
+  rule: After the initial reset sequence of ENV-2 deasserts PRESETn HIGH (1), PRESETn remains HIGH (1) for the remainder of
+    the run.
+  inputs:
+  - PRESETn
+  use_for: V-APB-1, V-APB-2, V-APB-3, V-APB-4, V-APB-5, V-APB-6, V-APB-7, V-APB-8, V-APB-9, V-CFG-1, V-CFG-2, V-CFG-3, V-CFG-4,
+    V-CFG-5, V-CFG-6, V-CFG-7, V-FIFO-1, V-FIFO-2, V-FIFO-3, V-FIFO-4, V-FIFO-5, V-FIFO-6, V-FIFO-7, V-FIFO-8, V-FIFO-9, V-FIFO-10,
+    V-FIFO-11, V-FIFO-12, V-FIFO-13, V-FIFO-14, V-TX-1, V-TX-2, V-TX-3, V-TX-4, V-TX-5, V-TX-6, V-TX-7, V-TX-8, V-TX-9, V-TX-10,
+    V-TX-11, V-TX-12, V-TX-13, V-TX-14, V-TX-15, V-RX-1, V-RX-2, V-RX-3, V-RX-4, V-RX-5, V-RX-6, V-STAT-1, V-STAT-2, V-STAT-3,
+    V-STAT-4, V-STAT-5, V-LINE-1, V-LINE-2, V-LINE-3, V-E2E-1, V-E2E-2, V-E2E-3, COV-2, COV-3, COV-4, COV-5, COV-6, COV-7,
+    COV-8, COV-9, COV-10, COV-11, COV-12, COV-13, COV-14, COV-15, COV-16, COV-17, COV-18, COV-19, COV-20, COV-21, COV-22,
+    COV-23, COV-24, COV-25
+  trust: high
+  quote: After reset deassertion, software programs configuration/timeout first, then performs TX writes or RX reads
+  source: §4.6, §7
+  witness: After initial PRESETn deassertion, a multi-cycle APB configuration sequence and serial I2C transfer complete with
+    PRESETn continuously HIGH.
+- id: ENV-4
+  kind: environment
+  rule: While PRESETn is HIGH (1), PENABLE is never HIGH (1) when PSELx is LOW (0), PENABLE is LOW (0) on the first rising
+    edge of PCLK after PRESETn deassertion, and PENABLE is LOW (0) on the rising edge of PCLK immediately following any completed
+    APB Access cycle (PSELx=1, PENABLE=1, PREADY=1).
+  inputs:
+  - PSELx
+  - PENABLE
+  use_for: all checks
+  trust: high
+  quote: 'AMBA APB: Each transfer consists of a Setup phase (PSELx=1, PENABLE=0) followed on the next PCLK edge by an Access
+    phase (PSELx=1, PENABLE=1).'
+  source: AMBA APB; §3, §3.1, §5.2
+  witness: Two back-to-back APB transfers occur with PSELx remaining HIGH while PENABLE toggles 0, 1, 0, 1 across consecutive
+    PCLK cycles.
+- id: ENV-5
+  kind: environment
+  rule: While PRESETn is HIGH (1), whenever an APB Setup phase occurs (PSELx=1, PENABLE=0) or an incomplete APB Access phase
+    occurs (PSELx=1, PENABLE=1, PREADY=0), both PSELx and PENABLE are HIGH (1) on the next rising edge of PCLK.
+  inputs:
+  - PSELx
+  - PENABLE
+  use_for: all checks
+  trust: high
+  quote: 'AMBA APB: Setup phase (PSELx=1, PENABLE=0) advances on the next PCLK edge to Access phase (PSELx=1, PENABLE=1) until
+    PREADY=1.'
+  source: AMBA APB; §3, §3.1, §5.2
+  witness: An APB idle cycle (PSELx=0, PENABLE=0) is followed by a Setup cycle (PSELx=1, PENABLE=0), an Access cycle (PSELx=1,
+    PENABLE=1) with PREADY=1, and a return to idle.
+- id: ENV-6
+  kind: environment
+  rule: While PRESETn is HIGH (1) and either in an APB Setup phase (PSELx=1, PENABLE=0) or in an incomplete APB Access phase
+    (PSELx=1, PENABLE=1, PREADY=0), PADDR and PWRITE hold their values on the next rising edge of PCLK, and if PWRITE is HIGH
+    (1), PWDATA also holds its value on the next rising edge of PCLK.
+  inputs:
+  - PSELx
+  - PENABLE
+  - PADDR
+  - PWRITE
+  - PWDATA
+  use_for: all checks
+  trust: high
+  quote: 'AMBA APB: PADDR, PWRITE, PWDATA (for writes), and PSELx remain stable from Setup through completion of the Access
+    phase (PREADY=1).'
+  source: AMBA APB; §3, §3.1
+  witness: Back-to-back APB writes change PADDR and PWDATA between the completed Access cycle of the first transfer and the
+    Setup cycle of the second transfer while holding them stable within each transfer.
+- id: ENV-7
+  kind: device_model
+  rule: The external I2C bus pull-ups hold SDA and SCL HIGH (1) whenever neither i2c nor the external I2C peer pulls the line
+    LOW, and the external I2C peer never drives SDA or SCL in contention while i2c is driving that line.
+  inputs:
+  - SDA
+  - SCL
+  use_for: all checks
+  trust: high
+  quote: 'I2C Bus Specification: SDA and SCL are open-drain lines pulled HIGH when undriven; only the active bus driver pulls
+    a line LOW.'
+  source: I2C Bus Specification; §3, §5.4, §8
+  witness: During IDLE mode with no active transfer, both SDA and SCL stay pulled HIGH without contention, and during TX START,
+    i2c pulls SDA LOW cleanly.
+- id: ENV-8
+  kind: device_model
+  rule: During TX mode transfers, the external I2C peer releases SDA during START, 8-bit byte transmission phases, and STOP,
+    and during each 9th-clock acknowledge response phase after an 8-bit byte it either pulls SDA LOW (0) for ACK or releases
+    SDA HIGH (1) for NACK, changing SDA only while SCL is LOW and holding SDA stable while SCL is HIGH.
+  inputs:
+  - SDA
+  use_for: V-TX-1, V-TX-2, V-TX-3, V-TX-4, V-TX-5, V-TX-6, V-TX-7, V-TX-8, V-TX-9, V-TX-10, V-TX-11, V-TX-12, V-TX-13, V-TX-14,
+    V-TX-15, V-E2E-1, V-FIFO-1, V-FIFO-2, V-FIFO-3, V-FIFO-4, V-FIFO-5, V-LINE-1, V-LINE-2, V-LINE-3, COV-8, COV-11, COV-12,
+    COV-13, COV-14, COV-18, COV-19, COV-22, COV-23, COV-24, COV-25
+  trust: high
+  quote: For each byte phase, acknowledge is sampled through SDA in the corresponding response state.
+  source: §4.3, §5.4; I2C Bus Specification
+  witness: In one TX transfer the external peer returns NACK (SDA=1) on a byte acknowledge phase triggering retry, and on
+    the subsequent attempt returns ACK (SDA=0) on all four byte phases.
+- id: ENV-9
+  kind: device_model
+  rule: During RX mode operation, the external I2C peer drives valid I2C serial frames on SDA (and drives a toggling SCL clock
+    compatible with the configured timing divisor whenever i2c is not driving SCL), keeping SDA stable while SCL is HIGH except
+    for START (SDA HIGH-to-LOW while SCL is HIGH) and STOP (SDA LOW-to-HIGH while SCL is HIGH) and providing 1-bit acknowledge
+    phases after each 8-bit byte.
+  inputs:
+  - SDA
+  - SCL
+  use_for: V-RX-1, V-RX-2, V-RX-3, V-RX-4, V-RX-5, V-RX-6, V-E2E-2, V-E2E-3, V-FIFO-6, V-FIFO-7, V-FIFO-8, V-FIFO-9, V-FIFO-10,
+    V-LINE-1, V-LINE-3, COV-9, COV-15, COV-16, COV-17, COV-20, COV-21, COV-22, COV-25
+  trust: open
+  quote: ''
+  source: §4.4, §5.4; I2C Bus Specification
+  witness: In RX mode, a complete 4-byte I2C frame with START, CONTROLIN_*, ADDRESS_*, DATA0_*, DATA1_* bytes, acknowledge
+    phases, and STOP is transferred on SDA and SCL.
+- id: ENV-10
+  kind: fairness
+  rule: During TX mode operation with a non-empty TX FIFO (INT_TX=0), the external I2C peer does not return NACK indefinitely
+    and eventually drives ACK (SDA=0) on all four byte acknowledge phases of a TX transfer while leaving SCL released (not
+    held LOW indefinitely).
+  inputs:
+  - SDA
+  - SCL
+  use_for: V-TX-1, V-E2E-1, V-FIFO-5
+  trust: high
+  quote: On NACK, the controller enters a restart/retry path (NACK) and re-attempts transfer progression
+  source: §4.3, §4.5; I2C Bus Specification
+  witness: A TX transfer encounters one or more NACK retries before the external peer drives ACK on all four byte phases and
+    the transfer completes through STOP.
+- id: ENV-11
+  kind: fairness
+  rule: Whenever RX FIFO is non-empty (INT_RX=0) after reset deassertion, the APB master eventually issues an accepted APB
+    read transfer to address 0x0000_0004 (PSELx=1, PENABLE=1, PWRITE=0, PADDR=0x0000_0004).
+  inputs:
+  - PSELx
+  - PENABLE
+  - PADDR
+  - PWRITE
+  use_for: V-FIFO-10, V-E2E-3
+  trust: high
+  quote: APB reads at 0x4 retrieve RX path data via PRDATA and issue RX FIFO read enable.
+  source: §3.1, §4.1, §4.2, §4.5; AMBA APB
+  witness: Multiple entries accumulate in the RX FIFO before the APB master drains them via reads at 0x0000_0004 after arbitrary
+    idle gaps.
+- id: ENV-12
+  kind: fairness
+  rule: Whenever TX FIFO is non-empty (INT_TX=0) after reset deassertion, the APB master eventually programs TX mode (PWDATA[1:0]=2'b10
+    at PADDR=0x0000_0008) with a valid timing divisor and timeout permitting start, and holds TX mode until INT_TX asserts
+    HIGH (1).
+  inputs:
+  - PSELx
+  - PENABLE
+  - PADDR
+  - PWRITE
+  - PWDATA
+  use_for: V-FIFO-5, V-E2E-1
+  trust: high
+  quote: When TX mode is selected (DATA_CONFIG_REG[1:0]=2'b10), TX FIFO contains data, and timeout gating allows progress
+  source: §4.1, §4.3, §4.5
+  witness: Software writes multiple words to TX FIFO while in IDLE mode, switches to TX mode, and leaves TX mode active until
+    all queued words drain and INT_TX asserts HIGH.
+- id: ENV-13
+  kind: configuration
+  rule: For TX-mode proof runs, after reset deassertion software programs configuration at 0x0000_0008 with TX mode (PWDATA[1:0]=2'b10)
+    and timeout at 0x0000_000C before starting TX transfers, and keeps PWDATA[1:0]=2'b10 on any subsequent write to 0x0000_0008.
+  inputs:
+  - PSELx
+  - PENABLE
+  - PADDR
+  - PWRITE
+  - PWDATA
+  use_for: V-TX-1, V-TX-3, V-TX-4, V-TX-5, V-TX-6, V-TX-7, V-TX-8, V-TX-9, V-TX-10, V-TX-12, V-TX-13, V-TX-14, V-TX-15, V-E2E-1,
+    COV-6, COV-8, COV-11, COV-12, COV-13, COV-14, COV-23, COV-24
+  trust: high
+  quote: After reset deassertion, software programs configuration/timeout first, then performs TX writes or RX reads according
+    to the selected operation mode.
+  source: §4.1, §4.3, §4.6
+  witness: Software programs 0x0000_0008 with TX mode and a first divisor, programs 0x0000_000C, transmits a word, and later
+    reprograms 0x0000_0008 with TX mode and a second divisor.
+- id: ENV-14
+  kind: configuration
+  rule: For RX-mode proof runs, after reset deassertion software programs configuration at 0x0000_0008 with RX mode (PWDATA[1:0]=2'b01)
+    and timeout at 0x0000_000C before performing RX operations, and keeps PWDATA[1:0]=2'b01 on any subsequent write to 0x0000_0008.
+  inputs:
+  - PSELx
+  - PENABLE
+  - PADDR
+  - PWRITE
+  - PWDATA
+  use_for: V-RX-1, V-RX-2, V-RX-3, V-RX-5, V-RX-6, V-E2E-3, COV-9, COV-15, COV-16, COV-17
+  trust: high
+  quote: When RX mode is selected (DATA_CONFIG_REG[1:0]=2'b01), the RX state machine samples SDA/SCL
+  source: §4.1, §4.4, §4.6
+  witness: Software programs 0x0000_0008 with RX mode and a timing divisor, then receives a complete 4-byte I2C frame on SDA
+    and SCL.
+- id: ENV-15
+  kind: configuration
+  rule: During active TX-mode and RX-mode operational proof runs, software writes a non-zero timing divisor (PWDATA[13:2]!=0)
+    when programming 0x0000_0008 and does not modify 0x0000_0008 or 0x0000_000C while a serial transfer is actively in progress
+    on SDA and SCL.
+  inputs:
+  - PSELx
+  - PENABLE
+  - PADDR
+  - PWRITE
+  - PWDATA
+  use_for: V-TX-1, V-TX-3, V-TX-4, V-TX-5, V-TX-6, V-TX-7, V-TX-8, V-TX-9, V-TX-10, V-TX-12, V-RX-1, V-RX-2, V-RX-3, V-E2E-1,
+    V-E2E-3, COV-4, COV-8, COV-9, COV-11, COV-12, COV-13, COV-14, COV-15, COV-16, COV-17, COV-23
+  trust: open
+  quote: ''
+  source: §4.1, §4.6, §5.4
+  witness: Software writes two different non-zero timing divisors to 0x0000_0008 between separate transfers while leaving
+    0x0000_0008 and 0x0000_000C unchanged during each active transfer.
+- id: ENV-16
+  kind: precondition
+  rule: 'During every active APB transfer (PSELx=1), PADDR and PWRITE select only an implemented address with its supported
+    direction: write (PWRITE=1) to 0x0000_0000, read (PWRITE=0) from 0x0000_0004, write (PWRITE=1) to 0x0000_0008, or write
+    (PWRITE=1) to 0x0000_000C.'
+  inputs:
+  - PSELx
+  - PADDR
+  - PWRITE
+  use_for: V-APB-8, V-FIFO-1, V-FIFO-2, V-FIFO-3, V-FIFO-4, V-FIFO-5, V-FIFO-6, V-FIFO-7, V-FIFO-8, V-FIFO-9, V-FIFO-10, V-TX-1,
+    V-TX-2, V-TX-3, V-TX-4, V-TX-5, V-TX-6, V-TX-7, V-TX-8, V-TX-9, V-TX-10, V-TX-11, V-TX-12, V-RX-1, V-RX-2, V-RX-3, V-RX-4,
+    V-E2E-1, V-E2E-2, V-E2E-3, COV-2, COV-3, COV-4, COV-5, COV-6, COV-23
+  trust: high
+  quote: APB software should use only implemented addresses (0x0, 0x4, 0x8, 0xC) for defined behavior.
+  source: §3.1, §4.1, §8
+  witness: All four legal APB operations (0x0000_0000 write, 0x0000_0004 read, 0x0000_0008 write, and 0x0000_000C write) are
+    executed in one run.
+- id: ENV-17
+  kind: precondition
+  rule: While INT_RX is HIGH (1, indicating RX FIFO empty), the APB master does not issue an APB read transfer to address
+    0x0000_0004 (PSELx=1, PWRITE=0, PADDR=0x0000_0004).
+  inputs:
+  - PSELx
+  - PADDR
+  - PWRITE
+  use_for: V-FIFO-10, V-E2E-2, V-E2E-3, COV-3, COV-17, COV-20, COV-21
+  trust: medium
+  quote: INT_TX mirrors TX_EMPTY; INT_RX mirrors RX_EMPTY.
+  source: §3, §4.5, §5.3
+  witness: After INT_RX deasserts LOW indicating RX FIFO has data, consecutive APB reads at 0x0000_0004 drain the RX FIFO
+    until INT_RX asserts HIGH again.
+- id: ENV-18
+  kind: precondition
+  rule: Between reset deassertion (or any cycle where INT_TX is HIGH, indicating TX FIFO empty) and the next cycle where INT_TX
+    is HIGH, the APB master keeps the count of accepted APB writes to 0x0000_0000 minus completed TX transfers observed on
+    SDA and SCL at most 15 so that no write occurs when TX FIFO is full.
+  inputs:
+  - PSELx
+  - PENABLE
+  - PADDR
+  - PWRITE
+  use_for: V-FIFO-5, V-E2E-1, COV-18, COV-19, COV-23, COV-24
+  trust: medium
+  quote: f_full asserted at counter==15 in the current implementation.
+  source: §4.5, §5.3, §8
+  witness: Software writes 15 entries to 0x0000_0000 to reach full occupancy, drains entries in TX mode, and writes additional
+    entries wrapping the 4-bit pointers without overflowing.
+- id: ENV-19
+  kind: precondition
+  rule: To enforce separated write-only and read-only FIFO sequencing without simultaneous write and read, software issues
+    APB TX FIFO writes (0x0000_0000) and APB RX FIFO reads (0x0000_0004) only while IDLE mode (PWDATA[1:0]=2'b00 at 0x0000_0008)
+    is programmed and no serial transfer is active.
+  inputs:
+  - PSELx
+  - PENABLE
+  - PADDR
+  - PWRITE
+  - PWDATA
+  use_for: V-FIFO-5, V-FIFO-10
+  trust: medium
+  quote: Occupancy counter (counter) updated for write-only and read-only operations.
+  source: §5.3, §6.2; FIFO semantics
+  witness: Software writes multiple words to 0x0000_0000 in IDLE mode, switches to TX mode to drain several words, switches
+    back to IDLE to write more words, and drains again.
+- id: ENV-20
+  kind: precondition
+  rule: During every TX acknowledge response phase following an 8-bit byte on SDA, the external I2C peer drives SDA LOW (0)
+    to indicate ACK.
+  inputs:
+  - SDA
+  use_for: V-TX-1, COV-11
+  trust: high
+  quote: 'I2C Bus Specification: Each 8-bit byte is followed by a 1-bit acknowledge phase where SDA LOW indicates ACK.'
+  source: §4.3; I2C Bus Specification
+  witness: A complete TX transfer advances through START, CONTROLIN_*, ADDRESS_*, DATA0_*, DATA1_*, and STOP with ACK sampled
+    after each byte.
+- id: ENV-21
+  kind: precondition
+  rule: When programming the timeout register at address 0x0000_000C for TX progression proofs, software writes a PWDATA[13:0]
+    value that allows TX timeout gating to progress from IDLE rather than permanently blocking TX transfer start.
+  inputs:
+  - PSELx
+  - PENABLE
+  - PADDR
+  - PWRITE
+  - PWDATA
+  use_for: V-TX-1, V-E2E-1, V-FIFO-5
+  trust: open
+  quote: ''
+  source: §4.1, §4.3, §4.5, §5.4
+  witness: Software programs 0x0000_000C with distinct progress-permitting timeout values and observes TX transfers advancing
+    from IDLE to START.
+boundary:
+- id: B-1
+  item: i2c
+  kind: design
+  ports:
+  - PCLK
+  - PRESETn
+  - PADDR
+  - PWDATA
+  - PWRITE
+  - PSELx
+  - PENABLE
+  - PREADY
+  - PSLVERR
+  - INT_RX
+  - INT_TX
+  - PRDATA
+  - SDA_ENABLE
+  - SCL_ENABLE
+  - SDA
+  - SCL
+  treatment: verified
+  note: Top-level APB-to-I2C controller wrapper and all instantiated submodules verified by the formal proofs.
+  source: §1, §3, §5.1
+- id: B-2
+  item: System clock and reset generator
+  kind: external
+  ports:
+  - PCLK
+  - PRESETn
+  treatment: environment
+  note: Drives the single primary clock PCLK and active-low reset PRESETn without waiting on design outputs.
+  source: §3, §4.6, §7
+- id: B-3
+  item: APB master and software host
+  kind: external
+  ports:
+  - PADDR
+  - PWDATA
+  - PWRITE
+  - PSELx
+  - PENABLE
+  - PREADY
+  - PSLVERR
+  - PRDATA
+  - INT_RX
+  - INT_TX
+  treatment: environment
+  note: Initiates AMBA APB register and FIFO transfers, samples PREADY, PSLVERR, and PRDATA, and observes level status interrupts
+    INT_RX and INT_TX; governed by APB environment, configuration, precondition, and fairness rules.
+  source: §1, §3, §3.1, §4.1, §4.2, §4.5, §4.6, §8; AMBA APB
+- id: B-4
+  item: External I2C bus peer and board pull-up integration
+  kind: external
+  ports:
+  - SDA
+  - SCL
+  - SDA_ENABLE
+  - SCL_ENABLE
+  treatment: model_needed
+  note: Provides board-level open-drain pull-ups on SDA and SCL, responds with ACK or NACK on SDA during TX acknowledge phases
+    so i2c can complete TX transfers and advance DUT_FIFO_TX, and supplies serial bus frames on SDA and SCL in RX mode; also
+    observes SDA_ENABLE and SCL_ENABLE.
+  source: §3, §4.3, §4.4, §5.4, §8; I2C Bus Specification
+- id: B-5
+  item: 'DUT_APB (apb submodule instance inside i2c) '
+  kind: submodule
+  ports:
+  - DUT_APB.PCLK
+  - DUT_APB.PRESETn
+  - DUT_APB.PSELx
+  - DUT_APB.PWRITE
+  - DUT_APB.PENABLE
+  - DUT_APB.PADDR
+  - DUT_APB.PWDATA
+  - DUT_APB.READ_DATA_ON_RX
+  - DUT_APB.ERROR
+  - DUT_APB.TX_EMPTY
+  - DUT_APB.RX_EMPTY
+  - DUT_APB.PRDATA
+  - DUT_APB.WR_ENA
+  - DUT_APB.WRITE_DATA_ON_TX
+  - DUT_APB.RD_ENA
+  - DUT_APB.INTERNAL_I2C_REGISTER_CONFIG
+  - DUT_APB.INTERNAL_I2C_REGISTER_TIMEOUT
+  - DUT_APB.PREADY
+  - DUT_APB.PSLVERR
+  - DUT_APB.INT_RX
+  - DUT_APB.INT_TX
+  treatment: verified
+  note: Verified in-place; not a black-box candidate because Part 2 checks inspect DUT_APB.WR_ENA, DUT_APB.RD_ENA, DUT_APB.INTERNAL_I2C_REGISTER_CONFIG,
+    and DUT_APB.INTERNAL_I2C_REGISTER_TIMEOUT directly.
+  source: §5.1, §5.2, §6.1
+- id: B-6
+  item: 'DUT_FIFO_TX (fifo submodule instance inside i2c) '
+  kind: submodule
+  ports:
+  - DUT_FIFO_TX.clock
+  - DUT_FIFO_TX.reset
+  - DUT_FIFO_TX.wr_en
+  - DUT_FIFO_TX.rd_en
+  - DUT_FIFO_TX.data_in
+  - DUT_FIFO_TX.f_full
+  - DUT_FIFO_TX.f_empty
+  - DUT_FIFO_TX.data_out
+  treatment: verified
+  note: Verified in-place; not a black-box candidate because Part 2 checks inspect DUT_FIFO_TX.wr_ptr, rd_ptr, counter, mem,
+    f_empty, f_full, and data_out directly.
+  source: §5.1, §5.3, §6.2
+- id: B-7
+  item: 'DUT_FIFO_RX (fifo submodule instance inside i2c) '
+  kind: submodule
+  ports:
+  - DUT_FIFO_RX.clock
+  - DUT_FIFO_RX.reset
+  - DUT_FIFO_RX.wr_en
+  - DUT_FIFO_RX.rd_en
+  - DUT_FIFO_RX.data_in
+  - DUT_FIFO_RX.f_full
+  - DUT_FIFO_RX.f_empty
+  - DUT_FIFO_RX.data_out
+  treatment: verified
+  note: Verified in-place; not a black-box candidate because Part 2 checks inspect DUT_FIFO_RX.wr_ptr, rd_ptr, counter, mem,
+    f_empty, f_full, and data_out directly.
+  source: §5.1, §5.3, §6.2
+- id: B-8
+  item: 'DUT_I2C_INTERNAL_RX_TX (module_i2c submodule instance inside i2c) '
+  kind: submodule
+  ports:
+  - DUT_I2C_INTERNAL_RX_TX.PCLK
+  - DUT_I2C_INTERNAL_RX_TX.PRESETn
+  - DUT_I2C_INTERNAL_RX_TX.fifo_tx_f_full
+  - DUT_I2C_INTERNAL_RX_TX.fifo_tx_f_empty
+  - DUT_I2C_INTERNAL_RX_TX.fifo_tx_data_out
+  - DUT_I2C_INTERNAL_RX_TX.fifo_tx_rd_en
+  - DUT_I2C_INTERNAL_RX_TX.fifo_rx_f_full
+  - DUT_I2C_INTERNAL_RX_TX.fifo_rx_f_empty
+  - DUT_I2C_INTERNAL_RX_TX.fifo_rx_data_in
+  - DUT_I2C_INTERNAL_RX_TX.fifo_rx_wr_en
+  - DUT_I2C_INTERNAL_RX_TX.DATA_CONFIG_REG
+  - DUT_I2C_INTERNAL_RX_TX.TIMEOUT_TX
+  - DUT_I2C_INTERNAL_RX_TX.TX_EMPTY
+  - DUT_I2C_INTERNAL_RX_TX.RX_EMPTY
+  - DUT_I2C_INTERNAL_RX_TX.ERROR
+  - DUT_I2C_INTERNAL_RX_TX.ENABLE_SDA
+  - DUT_I2C_INTERNAL_RX_TX.ENABLE_SCL
+  - DUT_I2C_INTERNAL_RX_TX.SDA
+  - DUT_I2C_INTERNAL_RX_TX.SCL
+  treatment: verified
+  note: Verified in-place; not a black-box candidate because Part 2 checks inspect state_tx, state_rx, RESPONSE, count_send_data,
+    count_receive_data, count_tx, count_rx, count_timeout, ERROR, fifo_tx_rd_en, fifo_rx_wr_en, and fifo_rx_data_in directly.
+  source: §5.1, §5.4, §6.3
+input_coverage:
+- id: PCLK
+  driven_by: B-2
+  constrained_by:
+  - ENV-1
+  free_reason: ''
+- id: PRESETn
+  driven_by: B-2
+  constrained_by:
+  - ENV-2
+  - ENV-3
+  free_reason: ''
+- id: PADDR
+  driven_by: B-3
+  constrained_by:
+  - ENV-6
+  - ENV-11
+  - ENV-12
+  - ENV-13
+  - ENV-14
+  - ENV-15
+  - ENV-16
+  - ENV-17
+  - ENV-18
+  - ENV-19
+  - ENV-21
+  free_reason: ''
+- id: PWDATA
+  driven_by: B-3
+  constrained_by:
+  - ENV-6
+  - ENV-12
+  - ENV-13
+  - ENV-14
+  - ENV-15
+  - ENV-19
+  - ENV-21
+  free_reason: ''
+- id: PWRITE
+  driven_by: B-3
+  constrained_by:
+  - ENV-6
+  - ENV-11
+  - ENV-12
+  - ENV-13
+  - ENV-14
+  - ENV-15
+  - ENV-16
+  - ENV-17
+  - ENV-18
+  - ENV-19
+  - ENV-21
+  free_reason: ''
+- id: PSELx
+  driven_by: B-3
+  constrained_by:
+  - ENV-4
+  - ENV-5
+  - ENV-6
+  - ENV-11
+  - ENV-12
+  - ENV-13
+  - ENV-14
+  - ENV-15
+  - ENV-16
+  - ENV-17
+  - ENV-18
+  - ENV-19
+  - ENV-21
+  free_reason: ''
+- id: PENABLE
+  driven_by: B-3
+  constrained_by:
+  - ENV-4
+  - ENV-5
+  - ENV-6
+  - ENV-11
+  - ENV-12
+  - ENV-13
+  - ENV-14
+  - ENV-15
+  - ENV-18
+  - ENV-19
+  - ENV-21
+  free_reason: ''
+- id: SDA
+  driven_by: B-4
+  constrained_by:
+  - ENV-7
+  - ENV-8
+  - ENV-9
+  - ENV-10
+  - ENV-20
+  free_reason: ''
+- id: SCL
+  driven_by: B-4
+  constrained_by:
+  - ENV-7
+  - ENV-9
+  - ENV-10
+  free_reason: ''
+run_settings:
+  graph1_extract_model: gemini-4-neon (thinking medium)
+  plan_model: gemini-4-neon (thinking medium)
+  max_tokens_per_prompt: '16000'
+  plans_per_signal: 6-12
+  estimated_cost_usd: ''
+  notes: ''
+done_when:
+- id: D1
+  criterion: Every check is covered by at least one Spec-true plan, or recorded as Spec-open with a question to the design
+    owner.
+- id: D2
+  criterion: Every Batch 1 target has plans; later batches are covered or deliberately deferred.
+- id: D3
+  criterion: No plan is labelled Leaked.
+- id: D4
+  criterion: Every plan names only allowed signals and states its trigger and its expected result.
+- id: D5
+  criterion: graph2_report.md shows no RTL logic attributes, and usage.json is archived with the run.

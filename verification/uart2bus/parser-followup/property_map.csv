@@ -1,0 +1,416 @@
+plan_id,property,environment,directive,vplan_check,source_kind,open_question,expression
+B1-1,P_B1_1,safety,assert,V-RST-2,property open,"What are the exact reset values of int_address, int_req, int_read, int_write, int_wr_data, new_tx_data, tx_data, and internal registers when reset is asserted?",rst2
+B1-2,P_B1_2,safety,assert,V-BUS-9,property,,bus9
+B1-3,P_B1_3,safety,assert,V-BUS-12,property open,"Are int_read and int_write guaranteed to be mutually exclusive in every cycle, and must int_address and int_wr_data remain valid and stable from int_req assertion through the int_read or int_write strobe cycle?",bus12
+B1-4,P_B1_4,completion,assert,V-TXT-1,property,,txt1
+B1-5,P_B1_5,completion,assert,V-TXT-4,property,,txt4
+B1-6,P_B1_6,completion,assert,V-TXT-10,property open,"What are the valid hex digit counts for text-mode 16-bit address and 8-bit data fields (zero-extension of shorter fields, shift/truncate versus error on excess digits, and whether an empty hex field is rejected as an error)?",txt10
+B1-7,P_B1_7,completion,assert,V-BIN-3,property,,binp3
+B1-8,P_B1_8,completion,assert,V-BIN-10,property,,binp10
+B1-9,P_B1_9,completion,assert,V-BIN-11,property,,binp11
+B1-10,P_B1_10,completion,assert,V-BIN-16,property open,"Does binary address auto-increment apply identically to both Binary READ and Binary WRITE, increment int_address by 1 per byte transfer, and wrap around from 0xFFFF to 0x0000?",binp16
+B1-11,P_B1_11,completion,assert,V-E2E-1,property,,e2e1
+B1-12,P_B1_12,completion,assert,V-E2E-2,property,,e2e2
+B1-13,P_B1_13,completion,assert,V-E2E-3,property,,e2e3
+B1-14,P_B1_14,completion,assert,V-E2E-4,property,,e2e4
+B1-15,P_B1_15,safety,cover,COV-2,cover,,upper_read ##1 (!rx throughout (1 ##[1:$] response))
+B1-16,P_B1_16,safety,cover,COV-3,cover,,lower_read ##1 (!rx throughout (1 ##[1:$] response))
+B1-17,P_B1_17,safety,cover,COV-5,cover,,"!new_tx_data throughout text_write(""W"",32,""A"",""F"",13)"
+B1-18,P_B1_18,safety,cover,COV-6,cover,,"!new_tx_data throughout text_write(""w"",9,""a"",""f"",10)"
+B1-19,P_B1_19,safety,cover,COV-11,cover,,"binary_header(17,255,255,2) ##1 read_beat[*2] ##1 ack_byte"
+B1-20,P_B1_20,safety,cover,COV-12,cover,,"binary_header(18,255,255,2) ##1 read_beat[*2] ##1 !new_tx_data"
+B1-21,P_B1_21,safety,cover,COV-15,cover,,"binary_header(33,255,255,2) ##2 write_beat ##1 (write_beat intersect (1 ##1 ack_byte ##2 1))"
+B1-22,P_B1_22,safety,cover,COV-16,cover,,"!new_tx_data throughout (binary_header(34,255,255,2) ##2 write_beat[*2])"
+B1-23,P_B1_23,safety,cover,COV-20,cover,,"binary_header(16,255,255,2) ##1 read_beat[*2] ##1 !new_tx_data"
+B1-24,P_B1_24,safety,assert,V-RST-1,property,,rst1
+B1-25,P_B1_1,safety,assert,V-RST-2,property open,"What are the exact reset values of int_req, int_read, int_write, int_address, int_wr_data, new_tx_data, tx_data, and the internal registers when reset is asserted?",rst2
+B1-26,P_B1_26,safety,assert,V-RST-3,property open,Does all synchronous logic in uart_parser update specifically on the rising edge of clock?,rst3
+B1-27,P_B1_27,safety,assert,V-RST-4,property,,rst4
+B1-28,P_B1_28,completion,assert,V-BUS-5,property,,bus5
+B1-29,P_B1_29,safety,assert,V-BUS-6,property,,bus6
+B1-30,P_B1_30,completion,assert,V-BUS-7,property,,bus7
+B1-31,P_B1_31,completion,assert,V-BUS-8,property,,bus8
+B1-32,P_B1_2,safety,assert,V-BUS-9,property,,bus9
+B1-33,P_B1_33,completion,assert,V-BUS-10,property,,bus10
+B1-34,P_B1_34,safety,assert,V-BUS-11,property open,"Do int_read and int_write assert combinationally in the same clock cycle as int_gnt or registered on the following clock cycle, and on which clock cycle does int_req deassert after int_gnt?",bus11
+B1-35,P_B1_3,safety,assert,V-BUS-12,property open,"Are int_read and int_write guaranteed to be mutually exclusive in every clock cycle, and must int_address and int_wr_data remain valid and stable from int_req assertion through the int_read or int_write strobe cycle?",bus12
+B1-36,P_B1_4,completion,assert,V-TXT-1,property,,txt1
+B1-37,P_B1_37,completion,assert,V-TXT-2,property,,txt2
+B1-38,P_B1_38,completion,assert,V-TXT-3,property,,txt3
+B1-39,P_B1_39,completion,assert,V-TXT-8,property,,txt8
+B1-40,P_B1_40,completion,assert,V-TXT-9,property,,txt9
+B1-41,P_B1_7,completion,assert,V-BIN-3,property,,binp3
+B1-42,P_B1_42,completion,assert,V-BIN-4,property,,binp4
+B1-43,P_B1_43,completion,assert,V-BIN-5,property,,binp5
+B1-44,P_B1_8,completion,assert,V-BIN-10,property,,binp10
+B1-45,P_B1_9,completion,assert,V-BIN-11,property,,binp11
+B1-46,P_B1_46,completion,assert,V-BIN-12,property,,binp12
+B1-47,P_B1_10,completion,assert,V-BIN-16,property open,"Does binary address auto-increment apply identically to both Binary READ and Binary WRITE, increment int_address by 1 per byte transfer, and wrap around from 0xFFFF to 0x0000?",binp16
+B1-48,P_B1_48,completion,assert,V-BIN-19,property open,"Is each subsequent bus read in a multi-byte Binary READ requested specifically upon tx_end_p of the previous byte transmission, and what happens if a read completes while tx_busy is asserted?",binp19
+B1-49,P_B1_11,completion,assert,V-E2E-1,property,,e2e1
+B1-50,P_B1_13,completion,assert,V-E2E-3,property,,e2e3
+B1-51,P_B1_51,completion,assert,V-E2E-5,property,,e2e5
+B1-52,P_B1_52,safety,assert,none,property,,write_op || bin_write_op |-> !int_read
+B1-53,P_B1_53,safety,cover,COV-1,cover,,reset_exit && reset_state
+B1-54,P_B1_15,safety,cover,COV-2,cover,,upper_read ##1 (!rx throughout (1 ##[1:$] response))
+B1-55,P_B1_16,safety,cover,COV-3,cover,,lower_read ##1 (!rx throughout (1 ##[1:$] response))
+B1-56,P_B1_56,safety,cover,COV-4,cover,,(upper_read ##1 int_rd_data==0 ##[1:$] response) ##[1:$] (lower_read ##1 int_rd_data==255 ##[1:$] response)
+B1-57,P_B1_57,safety,cover,COV-7,cover,,"invalid_text ##1 main_sm==ERROR_EOL ##1 (main_sm==ERROR_EOL && bus_quiet && byte_at(""!"")) ##2 byte_at(13) ##2 upper_read"
+B1-58,P_B1_58,safety,cover,COV-10,cover,,"binary_header(16,255,255,1) ##1 read_beat[*1] ##1 !new_tx_data"
+B1-59,P_B1_19,safety,cover,COV-11,cover,,"binary_header(17,255,255,2) ##1 read_beat[*2] ##1 ack_byte"
+B1-60,P_B1_20,safety,cover,COV-12,cover,,"binary_header(18,255,255,2) ##1 read_beat[*2] ##1 !new_tx_data"
+B1-61,P_B1_61,safety,cover,COV-13,cover,,"binary_header(16,255,255,0) ##1 read_beat[*256] ##1 !new_tx_data"
+B1-62,P_B1_62,safety,cover,COV-18,cover,,(int_req && !int_gnt)[*3] ##1 (int_req && int_gnt) ##1 transfer
+B1-63,P_B1_63,safety,cover,COV-19,cover,,"int_gnt throughout (upper_read ##[1:$] text_write(""W"",32,""A"",""F"",13))"
+B1-64,P_B1_23,safety,cover,COV-20,cover,,"binary_header(16,255,255,2) ##1 read_beat[*2] ##1 !new_tx_data"
+B1-65,P_B1_65,safety,cover,COV-23,cover,,"upper_read ##[1:$] response ##[1:$] (tx_end_p && tx_sm==LF_SENT) ##1 binary_header(16,0,0,1) ##1 read_beat ##1 lower_read"
+B1-66,P_B1_24,safety,assert,V-RST-1,property,,rst1
+B1-67,P_B1_1,safety,assert,V-RST-2,property open,"Confirm exact reset values of int_req, int_read, int_write, int_address, int_wr_data, new_tx_data, tx_data, and internal registers when reset is asserted",rst2
+B1-68,P_B1_26,safety,assert,V-RST-3,property open,Confirm that all synchronous logic in uart_parser updates on the rising edge of clock,rst3
+B1-69,P_B1_27,safety,assert,V-RST-4,property,,rst4
+B1-70,P_B1_70,safety,assert,V-BUS-1,property,,bus1
+B1-71,P_B1_71,safety,assert,V-BUS-2,property,,bus2
+B1-72,P_B1_72,safety,assert,V-BUS-3,property,,bus3
+B1-73,P_B1_73,completion,assert,V-BUS-4,property,,bus4
+B1-74,P_B1_28,completion,assert,V-BUS-5,property,,bus5
+B1-75,P_B1_29,safety,assert,V-BUS-6,property,,bus6
+B1-76,P_B1_31,completion,assert,V-BUS-8,property,,bus8
+B1-77,P_B1_34,safety,assert,V-BUS-11,property open,"Confirm whether int_read or int_write asserts combinationally in the same clock cycle as int_gnt or registered on the following clock cycle, and on which cycle int_req deasserts after int_gnt",bus11
+B1-78,P_B1_3,safety,assert,V-BUS-12,property open,Confirm that int_read and int_write are mutually exclusive in every cycle and that int_address and int_wr_data remain valid and stable from int_req assertion through the int_read or int_write strobe cycle,bus12
+B1-79,P_B1_4,completion,assert,V-TXT-1,property,,txt1
+B1-80,P_B1_37,completion,assert,V-TXT-2,property,,txt2
+B1-81,P_B1_5,completion,assert,V-TXT-4,property,,txt4
+B1-82,P_B1_82,completion,assert,V-TXT-6,property,,txt6
+B1-83,P_B1_39,completion,assert,V-TXT-8,property,,txt8
+B1-84,P_B1_40,completion,assert,V-TXT-9,property,,txt9
+B1-85,P_B1_85,completion,assert,V-TXT-11,property open,"Confirm handling of leading whitespace before R/r or W/w, multiple whitespace characters in Text Write Fields 2 and 4, trailing whitespace before EOL, and bare CR or LF in IDLE including CRLF pairs",txt11
+B1-86,P_B1_7,completion,assert,V-BIN-3,property,,binp3
+B1-87,P_B1_42,completion,assert,V-BIN-4,property,,binp4
+B1-88,P_B1_43,completion,assert,V-BIN-5,property,,binp5
+B1-89,P_B1_89,completion,assert,V-BIN-7,property,,binp7
+B1-90,P_B1_90,completion,assert,V-BIN-8,property,,binp8
+B1-91,P_B1_46,completion,assert,V-BIN-12,property,,binp12
+B1-92,P_B1_92,completion,assert,V-BIN-15,property open,"Confirm intended behavior when binary command byte bits [5:4] equal 11, and confirm whether bits [7:6] and [3:2] of Byte 2 are ignored",binp15
+B1-93,P_B1_48,completion,assert,V-BIN-19,property open,"Confirm whether each subsequent bus read int_req is requested specifically upon tx_end_p of the previous byte transmission, and what happens if a bus read completes while tx_busy is asserted",binp19
+B1-94,P_B1_11,completion,assert,V-E2E-1,property,,e2e1
+B1-95,P_B1_12,completion,assert,V-E2E-2,property,,e2e2
+B1-96,P_B1_13,completion,assert,V-E2E-3,property,,e2e3
+B1-97,P_B1_14,completion,assert,V-E2E-4,property,,e2e4
+B1-98,P_B1_51,completion,assert,V-E2E-5,property,,e2e5
+B1-99,P_B1_99,completion,assert,V-E2E-6,property open,Confirm intended behavior when new_rx_data asserts while int_req is still waiting for int_gnt or while a TX response or ACK transmission with tx_busy high is still in progress,e2e6
+B1-100,P_B1_53,safety,cover,COV-1,cover,,reset_exit && reset_state
+B1-101,P_B1_15,safety,cover,COV-2,cover,,upper_read ##1 (!rx throughout (1 ##[1:$] response))
+B1-102,P_B1_16,safety,cover,COV-3,cover,,lower_read ##1 (!rx throughout (1 ##[1:$] response))
+B1-103,P_B1_17,safety,cover,COV-5,cover,,"!new_tx_data throughout text_write(""W"",32,""A"",""F"",13)"
+B1-104,P_B1_18,safety,cover,COV-6,cover,,"!new_tx_data throughout text_write(""w"",9,""a"",""f"",10)"
+B1-105,P_B1_57,safety,cover,COV-7,cover,,"invalid_text ##1 main_sm==ERROR_EOL ##1 (main_sm==ERROR_EOL && bus_quiet && byte_at(""!"")) ##2 byte_at(13) ##2 upper_read"
+B1-106,P_B1_106,safety,cover,COV-8,cover,,(command_ready && byte_at(0) && bus_quiet) ##2 (byte_at(0) && bus_quiet) ##1 (main_sm==IDLE && bus_quiet && !new_tx_data)
+B1-107,P_B1_107,safety,cover,COV-9,cover,,(command_ready && byte_at(0) && bus_quiet) ##2 (byte_at(1) && bus_quiet) ##1 (main_sm==IDLE && bus_quiet && ack_byte)
+B1-108,P_B1_58,safety,cover,COV-10,cover,,"binary_header(16,255,255,1) ##1 read_beat[*1] ##1 !new_tx_data"
+B1-109,P_B1_19,safety,cover,COV-11,cover,,"binary_header(17,255,255,2) ##1 read_beat[*2] ##1 ack_byte"
+B1-110,P_B1_20,safety,cover,COV-12,cover,,"binary_header(18,255,255,2) ##1 read_beat[*2] ##1 !new_tx_data"
+B1-111,P_B1_111,safety,cover,COV-14,cover,,"!new_tx_data throughout (binary_header(32,255,255,1) ##2 write_beat[*1])"
+B1-112,P_B1_21,safety,cover,COV-15,cover,,"binary_header(33,255,255,2) ##2 write_beat ##1 (write_beat intersect (1 ##1 ack_byte ##2 1))"
+B1-113,P_B1_22,safety,cover,COV-16,cover,,"!new_tx_data throughout (binary_header(34,255,255,2) ##2 write_beat[*2])"
+B1-114,P_B1_62,safety,cover,COV-18,cover,,(int_req && !int_gnt)[*3] ##1 (int_req && int_gnt) ##1 transfer
+B1-115,P_B1_63,safety,cover,COV-19,cover,,"int_gnt throughout (upper_read ##[1:$] text_write(""W"",32,""A"",""F"",13))"
+B1-116,P_B1_116,safety,cover,COV-24,cover,,rx && ((int_req && !int_gnt) || tx_busy)
+B1-117,P_B1_1,safety,assert,V-RST-2,property open,"the specification does not state the exact reset values of int_wr_data, int_address, int_req, int_read, int_write, new_tx_data, tx_data, or internal registers when reset is asserted",rst2
+B1-118,P_B1_2,safety,assert,V-BUS-9,property,,bus9
+B1-119,P_B1_3,safety,assert,V-BUS-12,property open,the specification does not explicitly state whether int_read and int_write are mutually exclusive in every cycle or whether int_wr_data and int_address remain stable from int_req assertion through the int_write or int_read strobe cycle,bus12
+B1-120,P_B1_5,completion,assert,V-TXT-4,property,,txt4
+B1-121,P_B1_6,completion,assert,V-TXT-10,property open,"the specification does not define the allowed hex digit counts for text-mode 8-bit data and 16-bit address fields, including zero-extension of shorter fields, shift/truncate versus error on excess digits, or whether an empty hex field is rejected as an error",txt10
+B1-122,P_B1_89,completion,assert,V-BIN-7,property,,binp7
+B1-123,P_B1_90,completion,assert,V-BIN-8,property,,binp8
+B1-124,P_B1_12,completion,assert,V-E2E-2,property,,e2e2
+B1-125,P_B1_14,completion,assert,V-E2E-4,property,,e2e4
+B1-126,P_B1_17,safety,cover,COV-5,cover,,"!new_tx_data throughout text_write(""W"",32,""A"",""F"",13)"
+B1-127,P_B1_18,safety,cover,COV-6,cover,,"!new_tx_data throughout text_write(""w"",9,""a"",""f"",10)"
+B1-128,P_B1_111,safety,cover,COV-14,cover,,"!new_tx_data throughout (binary_header(32,255,255,1) ##2 write_beat[*1])"
+B1-129,P_B1_21,safety,cover,COV-15,cover,,"binary_header(33,255,255,2) ##2 write_beat ##1 (write_beat intersect (1 ##1 ack_byte ##2 1))"
+B1-130,P_B1_22,safety,cover,COV-16,cover,,"!new_tx_data throughout (binary_header(34,255,255,2) ##2 write_beat[*2])"
+B1-131,P_B1_131,safety,cover,COV-17,cover,,"!new_tx_data throughout (binary_header(32,255,255,0) ##2 write_beat[*256])"
+B1-132,P_B1_132,safety,cover,COV-21,cover,,"binary_header(32,0,0,2) ##2 byte_at(0) ##1 int_gnt ##1 (int_write && int_wr_data==0) ##2 byte_at(255) ##1 int_gnt ##1 (int_write && int_wr_data==255) ##[1:$] binary_header(16,0,0,2) ##1 (read_beat intersect (1 ##2 int_rd_data==0 ##4 1)) ##1 (read_beat intersect (1 ##2 int_rd_data==255 ##4 1))"
+B1-133,P_B1_24,safety,assert,V-RST-1,property,,rst1
+B1-134,P_B1_1,safety,assert,V-RST-2,property open,"the specification does not state the exact reset values of int_req, int_read, int_write, int_address, int_wr_data, new_tx_data, tx_data, and internal registers when reset is asserted",rst2
+B1-135,P_B1_26,safety,assert,V-RST-3,property open,the specification does not explicitly confirm whether all synchronous logic in uart_parser updates on the rising edge of clock,rst3
+B1-136,P_B1_27,safety,assert,V-RST-4,property,,rst4
+B1-137,P_B1_73,completion,assert,V-BUS-4,property,,bus4
+B1-138,P_B1_29,safety,assert,V-BUS-6,property,,bus6
+B1-139,P_B1_31,completion,assert,V-BUS-8,property,,bus8
+B1-140,P_B1_2,safety,assert,V-BUS-9,property,,bus9
+B1-141,P_B1_34,safety,assert,V-BUS-11,property open,"the specification does not state whether int_read or int_write asserts combinationally in the same clock cycle as int_gnt or registered on the following clock cycle, nor on which cycle int_req deasserts after int_gnt",bus11
+B1-142,P_B1_3,safety,assert,V-BUS-12,property open,the specification does not explicitly state that int_read and int_write are mutually exclusive in every cycle or that int_address and int_wr_data remain valid and stable from int_req assertion through the int_read or int_write strobe cycle,bus12
+B1-143,P_B1_37,completion,assert,V-TXT-2,property,,txt2
+B1-144,P_B1_5,completion,assert,V-TXT-4,property,,txt4
+B1-145,P_B1_145,completion,assert,V-TXT-5,property,,txt5
+B1-146,P_B1_39,completion,assert,V-TXT-8,property,,txt8
+B1-147,P_B1_40,completion,assert,V-TXT-9,property,,txt9
+B1-148,P_B1_89,completion,assert,V-BIN-7,property,,binp7
+B1-149,P_B1_90,completion,assert,V-BIN-8,property,,binp8
+B1-150,P_B1_150,completion,assert,V-BIN-9,property,,binp9
+B1-151,P_B1_8,completion,assert,V-BIN-10,property,,binp10
+B1-152,P_B1_9,completion,assert,V-BIN-11,property,,binp11
+B1-153,P_B1_46,completion,assert,V-BIN-12,property,,binp12
+B1-154,P_B1_10,completion,assert,V-BIN-16,property open,"the specification does not explicitly confirm that binary address auto-increment applies identically to both Binary READ and Binary WRITE, increments int_address by 1 per byte transfer, and wraps around from 0xFFFF to 0x0000",binp16
+B1-155,P_B1_155,completion,assert,V-BIN-17,property open,the specification does not state whether 0x5A is transmitted when the final payload byte is received on rx_data with new_rx_data or only after the final bus write transaction is granted by int_gnt and strobed on int_write,binp17
+B1-156,P_B1_12,completion,assert,V-E2E-2,property,,e2e2
+B1-157,P_B1_14,completion,assert,V-E2E-4,property,,e2e4
+B1-158,P_B1_51,completion,assert,V-E2E-5,property,,e2e5
+B1-159,P_B1_159,safety,assert,none,property,,read_op || bin_read_op |-> !int_write
+B1-160,P_B1_53,safety,cover,COV-1,cover,,reset_exit && reset_state
+B1-161,P_B1_17,safety,cover,COV-5,cover,,"!new_tx_data throughout text_write(""W"",32,""A"",""F"",13)"
+B1-162,P_B1_18,safety,cover,COV-6,cover,,"!new_tx_data throughout text_write(""w"",9,""a"",""f"",10)"
+B1-163,P_B1_57,safety,cover,COV-7,cover,,"invalid_text ##1 main_sm==ERROR_EOL ##1 (main_sm==ERROR_EOL && bus_quiet && byte_at(""!"")) ##2 byte_at(13) ##2 upper_read"
+B1-164,P_B1_111,safety,cover,COV-14,cover,,"!new_tx_data throughout (binary_header(32,255,255,1) ##2 write_beat[*1])"
+B1-165,P_B1_21,safety,cover,COV-15,cover,,"binary_header(33,255,255,2) ##2 write_beat ##1 (write_beat intersect (1 ##1 ack_byte ##2 1))"
+B1-166,P_B1_22,safety,cover,COV-16,cover,,"!new_tx_data throughout (binary_header(34,255,255,2) ##2 write_beat[*2])"
+B1-167,P_B1_131,safety,cover,COV-17,cover,,"!new_tx_data throughout (binary_header(32,255,255,0) ##2 write_beat[*256])"
+B1-168,P_B1_62,safety,cover,COV-18,cover,,(int_req && !int_gnt)[*3] ##1 (int_req && int_gnt) ##1 transfer
+B1-169,P_B1_63,safety,cover,COV-19,cover,,"int_gnt throughout (upper_read ##[1:$] text_write(""W"",32,""A"",""F"",13))"
+B1-170,P_B1_23,safety,cover,COV-20,cover,,"binary_header(16,255,255,2) ##1 read_beat[*2] ##1 !new_tx_data"
+B1-171,P_B1_65,safety,cover,COV-23,cover,,"upper_read ##[1:$] response ##[1:$] (tx_end_p && tx_sm==LF_SENT) ##1 binary_header(16,0,0,1) ##1 read_beat ##1 lower_read"
+B1-172,P_B1_24,safety,assert,V-RST-1,property,,rst1
+B1-173,P_B1_1,safety,assert,V-RST-2,property open,"what are the exact reset values of int_req, int_read, int_write, int_address, int_wr_data, new_tx_data, tx_data, and internal registers when reset is asserted?",rst2
+B1-174,P_B1_26,safety,assert,V-RST-3,property open,does all synchronous logic in uart_parser update on the rising edge of clock?,rst3
+B1-175,P_B1_27,safety,assert,V-RST-4,property,,rst4
+B1-176,P_B1_38,completion,assert,V-TXT-3,property,,txt3
+B1-177,P_B1_145,completion,assert,V-TXT-5,property,,txt5
+B1-178,P_B1_40,completion,assert,V-TXT-9,property,,txt9
+B1-179,P_B1_42,completion,assert,V-BIN-4,property,,binp4
+B1-180,P_B1_43,completion,assert,V-BIN-5,property,,binp5
+B1-181,P_B1_181,completion,assert,V-BIN-6,property,,binp6
+B1-182,P_B1_150,completion,assert,V-BIN-9,property,,binp9
+B1-183,P_B1_46,completion,assert,V-BIN-12,property,,binp12
+B1-184,P_B1_184,completion,assert,V-BIN-14,property open,"does a Binary NOP command consume the full 5-byte binary header (address high, address low, length) or complete immediately after Byte 2 before returning main_sm to IDLE and optionally asserting new_tx_data with 0x5A?",binp14
+B1-185,P_B1_92,completion,assert,V-BIN-15,property open,"what is the intended behavior on main_sm, int_req, and new_tx_data when binary command Byte 2 bits [5:4] equal 11, and are bits [7:6] and [3:2] of Byte 2 ignored?",binp15
+B1-186,P_B1_186,completion,assert,V-BIN-17,property open,"in Binary WRITE with ACK enabled, is new_tx_data with 0x5A asserted when the final payload byte is received on new_rx_data or only after the final bus write transaction is granted on int_gnt and strobed on int_write?",write_ack
+B1-187,P_B1_187,safety,assert,V-TX-2,property,,txp2
+B1-188,P_B1_188,safety,assert,V-TX-3,property,,txp3
+B1-189,P_B1_189,safety,assert,V-TX-4,property,,txp4
+B1-190,P_B1_190,safety,assert,V-TX-5,property open,"what is the exact pulse width and cycle alignment of new_tx_data relative to tx_data, tx_busy, and tx_end_p, and how is the first byte of a TX response or ACK launched when tx_busy is already low?",txp5
+B1-191,P_B1_11,completion,assert,V-E2E-1,property,,e2e1
+B1-192,P_B1_12,completion,assert,V-E2E-2,property,,e2e2
+B1-193,P_B1_13,completion,assert,V-E2E-3,property,,e2e3
+B1-194,P_B1_14,completion,assert,V-E2E-4,property,,e2e4
+B1-195,P_B1_195,completion,assert,V-E2E-6,property open,"what is the intended behavior on main_sm, int_req, and new_tx_data when new_rx_data asserts while a bus request is still waiting for int_gnt or while a TX response or ACK transmission is still in progress?",(bus3) and (txp2) and (text_decode)
+B1-196,P_B1_53,safety,cover,COV-1,cover,,reset_exit && reset_state
+B1-197,P_B1_15,safety,cover,COV-2,cover,,upper_read ##1 (!rx throughout (1 ##[1:$] response))
+B1-198,P_B1_16,safety,cover,COV-3,cover,,lower_read ##1 (!rx throughout (1 ##[1:$] response))
+B1-199,P_B1_56,safety,cover,COV-4,cover,,(upper_read ##1 int_rd_data==0 ##[1:$] response) ##[1:$] (lower_read ##1 int_rd_data==255 ##[1:$] response)
+B1-200,P_B1_17,safety,cover,COV-5,cover,,"!new_tx_data throughout text_write(""W"",32,""A"",""F"",13)"
+B1-201,P_B1_18,safety,cover,COV-6,cover,,"!new_tx_data throughout text_write(""w"",9,""a"",""f"",10)"
+B1-202,P_B1_106,safety,cover,COV-8,cover,,(command_ready && byte_at(0) && bus_quiet) ##2 (byte_at(0) && bus_quiet) ##1 (main_sm==IDLE && bus_quiet && !new_tx_data)
+B1-203,P_B1_107,safety,cover,COV-9,cover,,(command_ready && byte_at(0) && bus_quiet) ##2 (byte_at(1) && bus_quiet) ##1 (main_sm==IDLE && bus_quiet && ack_byte)
+B1-204,P_B1_58,safety,cover,COV-10,cover,,"binary_header(16,255,255,1) ##1 read_beat[*1] ##1 !new_tx_data"
+B1-205,P_B1_19,safety,cover,COV-11,cover,,"binary_header(17,255,255,2) ##1 read_beat[*2] ##1 ack_byte"
+B1-206,P_B1_61,safety,cover,COV-13,cover,,"binary_header(16,255,255,0) ##1 read_beat[*256] ##1 !new_tx_data"
+B1-207,P_B1_111,safety,cover,COV-14,cover,,"!new_tx_data throughout (binary_header(32,255,255,1) ##2 write_beat[*1])"
+B1-208,P_B1_21,safety,cover,COV-15,cover,,"binary_header(33,255,255,2) ##2 write_beat ##1 (write_beat intersect (1 ##1 ack_byte ##2 1))"
+B1-209,P_B1_209,safety,cover,COV-22,cover,,(new_tx_data && tx_sm==HIGH_DIGIT) ##1 tx_busy[*3] ##1 tx_end_p ##1 (new_tx_data && tx_sm==LOW_DIGIT)
+B1-210,P_B1_1,safety,assert,V-RST-2,property open,"Confirm exact reset values of int_req, int_read, int_write, int_address, int_wr_data, new_tx_data, tx_data, and internal registers when reset is asserted",rst2
+B1-211,P_B1_38,completion,assert,V-TXT-3,property,,txt3
+B1-212,P_B1_145,completion,assert,V-TXT-5,property,,txt5
+B1-213,P_B1_42,completion,assert,V-BIN-4,property,,binp4
+B1-214,P_B1_43,completion,assert,V-BIN-5,property,,binp5
+B1-215,P_B1_181,completion,assert,V-BIN-6,property,,binp6
+B1-216,P_B1_150,completion,assert,V-BIN-9,property,,binp9
+B1-217,P_B1_46,completion,assert,V-BIN-12,property,,binp12
+B1-218,P_B1_184,completion,assert,V-BIN-14,property open,"Confirm whether a Binary NOP command (bits [5:4] = 00) consumes the full 5-byte binary header (address high, address low, length) or completes immediately after Byte 2 before returning to IDLE and optionally transmitting 0x5A",binp14
+B1-219,P_B1_186,completion,assert,V-BIN-17,property open,"Confirm whether in Binary WRITE with ACK enabled, 0x5A is transmitted when the final payload byte is received on RX or only after the final bus write transaction is granted (int_gnt) and strobed (int_write)",write_ack
+B1-220,P_B1_187,safety,assert,V-TX-2,property,,txp2
+B1-221,P_B1_188,safety,assert,V-TX-3,property,,txp3
+B1-222,P_B1_189,safety,assert,V-TX-4,property,,txp4
+B1-223,P_B1_190,safety,assert,V-TX-5,property open,"Confirm the exact pulse width and cycle alignment of new_tx_data relative to tx_data, tx_busy, and tx_end_p, and confirm how the first byte of a TX response or ACK is launched when tx_busy is already low",txp5
+B1-224,P_B1_11,completion,assert,V-E2E-1,property,,e2e1
+B1-225,P_B1_13,completion,assert,V-E2E-3,property,,e2e3
+B1-226,P_B1_14,completion,assert,V-E2E-4,property,,e2e4
+B1-227,P_B1_227,safety,assert,none,property,,txt9
+B1-228,P_B1_15,safety,cover,COV-2,cover,,upper_read ##1 (!rx throughout (1 ##[1:$] response))
+B1-229,P_B1_16,safety,cover,COV-3,cover,,lower_read ##1 (!rx throughout (1 ##[1:$] response))
+B1-230,P_B1_56,safety,cover,COV-4,cover,,(upper_read ##1 int_rd_data==0 ##[1:$] response) ##[1:$] (lower_read ##1 int_rd_data==255 ##[1:$] response)
+B1-231,P_B1_107,safety,cover,COV-9,cover,,(command_ready && byte_at(0) && bus_quiet) ##2 (byte_at(1) && bus_quiet) ##1 (main_sm==IDLE && bus_quiet && ack_byte)
+B1-232,P_B1_58,safety,cover,COV-10,cover,,"binary_header(16,255,255,1) ##1 read_beat[*1] ##1 !new_tx_data"
+B1-233,P_B1_19,safety,cover,COV-11,cover,,"binary_header(17,255,255,2) ##1 read_beat[*2] ##1 ack_byte"
+B1-234,P_B1_61,safety,cover,COV-13,cover,,"binary_header(16,255,255,0) ##1 read_beat[*256] ##1 !new_tx_data"
+B1-235,P_B1_21,safety,cover,COV-15,cover,,"binary_header(33,255,255,2) ##2 write_beat ##1 (write_beat intersect (1 ##1 ack_byte ##2 1))"
+B1-236,P_B1_132,safety,cover,COV-21,cover,,"binary_header(32,0,0,2) ##2 byte_at(0) ##1 int_gnt ##1 (int_write && int_wr_data==0) ##2 byte_at(255) ##1 int_gnt ##1 (int_write && int_wr_data==255) ##[1:$] binary_header(16,0,0,2) ##1 (read_beat intersect (1 ##2 int_rd_data==0 ##4 1)) ##1 (read_beat intersect (1 ##2 int_rd_data==255 ##4 1))"
+B1-237,P_B1_209,safety,cover,COV-22,cover,,(new_tx_data && tx_sm==HIGH_DIGIT) ##1 tx_busy[*3] ##1 tx_end_p ##1 (new_tx_data && tx_sm==LOW_DIGIT)
+B2-1,P_B1_8,completion,assert,V-BIN-10,property,,binp10
+B2-2,P_B1_9,completion,assert,V-BIN-11,property,,binp11
+B2-3,P_B1_10,completion,assert,V-BIN-16,property open,"Confirm that binary address auto-increment applies identically to both Binary READ and Binary WRITE, increments int_address by 1 per byte transfer, and wraps around from 0xFFFF to 0x0000",binp16
+B2-4,P_B2_4,completion,assert,V-BIN-18,property open,"Confirm the exact state transitions from the missing Parser state reference figure (spec 4.4) and confirm the RTL mapping and polarity of main_sm, tx_sm, read_req, write_req, bin_byte_count, read_done, read_done_s, read_data_s, addr_auto_inc, and send_stat_flag",binp18
+B2-5,P_B2_5,safety,assert,none,property,,!cmd |=> $stable(addr_auto_inc)
+B2-6,P_B2_6,safety,assert,none,property,,transfer && (read_op||write_op) |-> int_address==addr_param
+B2-7,P_B1_19,safety,cover,COV-11,cover,,"binary_header(17,255,255,2) ##1 read_beat[*2] ##1 ack_byte"
+B2-8,P_B1_20,safety,cover,COV-12,cover,,"binary_header(18,255,255,2) ##1 read_beat[*2] ##1 !new_tx_data"
+B2-9,P_B1_21,safety,cover,COV-15,cover,,"binary_header(33,255,255,2) ##2 write_beat ##1 (write_beat intersect (1 ##1 ack_byte ##2 1))"
+B2-10,P_B1_22,safety,cover,COV-16,cover,,"!new_tx_data throughout (binary_header(34,255,255,2) ##2 write_beat[*2])"
+B2-11,P_B1_23,safety,cover,COV-20,cover,,"binary_header(16,255,255,2) ##1 read_beat[*2] ##1 !new_tx_data"
+B2-12,P_B1_1,safety,assert,V-RST-2,property open,"the specification does not state the exact reset values of addr_param, int_address, int_wr_data, int_req, int_read, int_write, new_tx_data, tx_data, and other internal registers when reset is asserted",rst2
+B2-13,P_B1_2,safety,assert,V-BUS-9,property,,bus9
+B2-14,P_B1_4,completion,assert,V-TXT-1,property,,txt1
+B2-15,P_B1_5,completion,assert,V-TXT-4,property,,txt4
+B2-16,P_B1_82,completion,assert,V-TXT-6,property,,txt6
+B2-17,P_B2_17,completion,assert,V-TXT-7,property,,txt7
+B2-18,P_B1_6,completion,assert,V-TXT-10,property open,"the specification does not state the valid hex digit counts for 16-bit addr_param and 8-bit data_param, whether shorter fields are zero-extended, whether excess digits shift and truncate or trigger an error, or whether an empty hex field is rejected as an error",txt10
+B2-19,P_B2_19,completion,assert,V-BIN-1,property,,binp1
+B2-20,P_B1_7,completion,assert,V-BIN-3,property,,binp3
+B2-21,P_B2_21,completion,assert,V-BIN-10,property,,(binp10) and (transfer && (bin_read_op || bin_write_op) && issued<frame_length |-> addr_param==burst_addr)
+B2-22,P_B2_22,completion,assert,V-BIN-11,property,,(binp11) and (transfer && (bin_read_op || bin_write_op) && issued<frame_length |-> addr_param==burst_addr)
+B2-23,P_B2_23,completion,assert,V-BIN-13,property,,binp13
+B2-24,P_B2_24,completion,assert,V-BIN-16,property open,"the specification does not explicitly confirm that address auto-increment applies identically to both Binary READ and Binary WRITE, that the increment step is 1 per byte transfer, or that addr_param wraps around from 0xFFFF to 0x0000",(binp16) and (transfer && (bin_read_op || bin_write_op) && issued<frame_length |-> addr_param==burst_addr)
+B2-25,P_B1_23,safety,cover,COV-20,cover,,"binary_header(16,255,255,2) ##1 read_beat[*2] ##1 !new_tx_data"
+B2-26,P_B2_26,safety,cover,none,cover,,upper_read
+B2-27,P_B1_20,safety,cover,none,cover,,"binary_header(18,255,255,2) ##1 read_beat[*2] ##1 !new_tx_data"
+B2-28,P_B1_1,safety,assert,V-RST-2,property open,the specification does not state the exact reset value of data_param when reset is asserted,rst2
+B2-29,P_B1_2,safety,assert,V-BUS-9,property,,bus9
+B2-30,P_B1_5,completion,assert,V-TXT-4,property,,txt4
+B2-31,P_B2_31,completion,assert,V-TXT-6,property,,!rx |=> $stable(data_param) && (!$rose(write_req))
+B2-32,P_B2_17,completion,assert,V-TXT-7,property,,txt7
+B2-33,P_B2_33,completion,assert,V-TXT-10,property open,"the specification does not state valid hex digit counts for the 8-bit data_param field or 16-bit addr_param field, including whether fewer digits are zero-extended, whether excess digits shift/truncate or trigger an error, or whether an empty hex field is rejected as an error","rx && digit && main_sm inside {WS_DATA,DATA} |=> data_param==frame_data"
+B2-34,P_B2_34,completion,assert,V-BIN-7,property,,(binp7) and (payload_rx && frame_length!=256 |=> data_param==$past(rx_data))
+B2-35,P_B2_35,completion,assert,V-BIN-13,property,,(binp13) and (payload_rx |=> data_param==$past(rx_data))
+B2-36,P_B2_36,completion,assert,none,property,,(binp8) and (payload_rx && frame_length==256 |=> data_param==$past(rx_data))
+B2-37,P_B1_17,safety,cover,none,cover,,"!new_tx_data throughout text_write(""W"",32,""A"",""F"",13)"
+B2-38,P_B2_38,safety,cover,none,cover,,"binary_header(32,0,0,1) ##2 (payload_rx && rx_data!=data_param) ##1 (write_req && int_gnt && data_param==$past(rx_data)) ##1 (int_write && int_wr_data==data_param)"
+B2-39,P_B1_30,completion,assert,V-BUS-7,property,,bus7
+B2-40,P_B1_33,completion,assert,V-BUS-10,property,,bus10
+B2-41,P_B1_38,completion,assert,V-TXT-3,property,,txt3
+B2-42,P_B2_42,safety,assert,none,property,,raw_return
+B2-43,P_B2_43,safety,assert,none,property,,!read_done |=> $stable(read_data_s)
+B2-44,P_B2_4,completion,assert,V-BIN-18,property open,"Confirm the exact state transitions from the missing Parser state reference figure (§4.4) and confirm the RTL mapping of main_sm, tx_sm, read_req, write_req, bin_byte_count, read_done, read_done_s, read_data_s, addr_auto_inc, and send_stat_flag",binp18
+B2-45,P_B1_1,safety,assert,none,property open,"Does asynchronous active-high reset initialize read_data_s to a specific value, or is read_data_s left unchanged on reset until the first bus read completes?",rst2
+B2-46,P_B1_56,safety,cover,COV-4,cover,,(upper_read ##1 int_rd_data==0 ##[1:$] response) ##[1:$] (lower_read ##1 int_rd_data==255 ##[1:$] response)
+B2-47,P_B2_47,safety,cover,none,cover,,(read_req && int_gnt) ##1 int_read ##1 read_done ##1 (read_done_s && read_data_s==$past(int_rd_data))
+B2-48,P_B2_48,safety,cover,none,cover,,bin_read_op && int_read ##0 raw_byte
+B2-49,P_B1_33,completion,assert,V-BUS-10,property,,bus10
+B2-50,P_B1_33,completion,assert,V-BIN-18,property open,"Confirm the exact state transitions from the missing Parser state reference figure and confirm the RTL mapping of main_sm, tx_sm, read_req, write_req, bin_byte_count, read_done, read_done_s, read_data_s, addr_auto_inc, and send_stat_flag",bus10
+B2-51,P_B1_48,completion,assert,V-BIN-19,property open,"Confirm whether each subsequent bus read is requested specifically upon tx_end_p of the previous byte transmission, and what happens if read_done is asserted while tx_busy is asserted",binp19
+B2-52,P_B2_52,completion,assert,none,property,,formatted_read
+B2-53,P_B2_53,safety,assert,none,property,,(raw_return) and (read_ack)
+B2-54,P_B2_54,safety,assert,none,property,,!int_read |=> !read_done
+B2-55,P_B2_55,safety,assert,none,property open,"The specification does not state whether read_done is a single-cycle pulse or remains asserted until cleared by tx_sm, nor the exact cycle-by-cycle timing relationship between read_done and read_done_s",int_read |=> read_done ##1 read_done_s
+B2-56,P_B1_1,safety,assert,none,property,,rst2
+B2-57,P_B2_57,safety,cover,V-BUS-10,cover,,upper_read ##[1:$] response
+B2-58,P_B1_19,safety,cover,none,cover,,"binary_header(17,255,255,2) ##1 read_beat[*2] ##1 ack_byte"
+B2-59,P_B1_33,completion,assert,V-BUS-10,property,,bus10
+B2-60,P_B1_33,completion,assert,V-BIN-18,property open,"Confirm the exact state transitions from the missing Parser state reference figure and the exact RTL mapping and cycle timing among main_sm, tx_sm, read_req, write_req, bin_byte_count, read_done, read_done_s, read_data_s, addr_auto_inc, and send_stat_flag",bus10
+B2-61,P_B1_48,completion,assert,V-BIN-19,property open,"Confirm whether each subsequent bus read in multi-byte Binary READ is requested specifically upon tx_end_p of the previous byte transmission, and what happens if read_done_s asserts while tx_busy is high",binp19
+B2-62,P_B2_52,completion,assert,none,property,,formatted_read
+B2-63,P_B2_53,safety,assert,none,property,,(raw_return) and (read_ack)
+B2-64,P_B2_64,safety,assert,none,property,,past_valid |=> read_done_s==$past(read_done)
+B2-65,P_B1_1,safety,assert,none,property open,the specification does not explicitly state the active polarity or reset value of internal signal read_done_s,rst2
+B2-66,P_B2_57,safety,cover,none,cover,,upper_read ##[1:$] response
+B2-67,P_B1_19,safety,cover,none,cover,,"binary_header(17,255,255,2) ##1 read_beat[*2] ##1 ack_byte"
+B2-68,P_B2_68,safety,cover,none,cover,,int_read ##2 (read_done_s && tx_busy)
+B2-69,P_B1_71,safety,assert,V-BUS-2,property,,bus2
+B2-70,P_B2_70,safety,assert,V-BUS-1,property,,read_req |-> int_req until_with int_gnt
+B2-71,P_B1_28,completion,assert,V-BUS-5,property,,bus5
+B2-72,P_B2_72,safety,assert,V-BUS-6,property,,int_read |-> read_req && int_gnt
+B2-73,P_B2_73,completion,assert,V-BIN-18,property open,"What are the exact state transitions of main_sm and tx_sm from the missing parser state reference figure, and what is the exact cycle-level mapping of read_req, write_req, bin_byte_count, read_done, read_done_s, read_data_s, addr_auto_inc, and send_stat_flag?",(txt1) and (binp3) and (bus10)
+B2-74,P_B2_74,safety,assert,none,property,,read_req && !int_gnt |=> read_req
+B2-75,P_B2_75,safety,assert,none,property,,read_req && int_gnt |=> !read_req
+B2-76,P_B1_4,completion,assert,none,property,,txt1
+B2-77,P_B2_77,completion,assert,none,property,,(binp3) and (more_reads)
+B2-78,P_B2_78,safety,assert,none,property,,nop || write_req |-> !read_req
+B2-79,P_B2_79,safety,cover,none,cover,,(read_req && !int_gnt) ##1 (read_req && int_gnt) ##1 int_read
+B2-80,P_B2_80,safety,cover,none,cover,,($rose(read_req) && int_gnt) ##1 int_read
+B2-81,P_B1_181,completion,assert,V-BIN-6,property,,binp6
+B2-82,P_B1_150,completion,assert,V-BIN-9,property,,binp9
+B2-83,P_B1_46,completion,assert,V-BIN-12,property,,binp12
+B2-84,P_B2_84,completion,assert,V-BIN-17,property open,whether 0x5A is transmitted when the final payload byte is received on rx_data or only after the final bus write transaction is granted by int_gnt and strobed on int_write,last_write && want_ack |=> ack_byte
+B2-85,P_B2_85,completion,assert,V-BIN-18,property open,"what the exact state transitions are from the missing Parser state reference figure and what the exact RTL polarity and cycle-level mapping are for main_sm, tx_sm, read_req, write_req, bin_byte_count, read_done, read_done_s, read_data_s, addr_auto_inc, and send_stat_flag",(decode) and (nop_ack) and (read_ack) and (write_ack)
+B2-86,P_B1_188,safety,assert,V-TX-3,property,,txp3
+B2-87,P_B2_87,safety,assert,none,property,,(rst2) and (nop && !rx_data[0] |=> !new_tx_data)
+B2-88,P_B2_88,completion,assert,none,property,,(txt5) and (formatted_read)
+B2-89,P_B1_107,safety,cover,COV-9,cover,,(command_ready && byte_at(0) && bus_quiet) ##2 (byte_at(1) && bus_quiet) ##1 (main_sm==IDLE && bus_quiet && ack_byte)
+B2-90,P_B1_19,safety,cover,COV-11,cover,,"binary_header(17,255,255,2) ##1 read_beat[*2] ##1 ack_byte"
+B2-91,P_B1_21,safety,cover,COV-15,cover,,"binary_header(33,255,255,2) ##2 write_beat ##1 (write_beat intersect (1 ##1 ack_byte ##2 1))"
+B2-92,P_B2_92,safety,assert,V-TX-1,property,,txp1
+B2-93,P_B1_187,safety,assert,V-TX-2,property,,txp2
+B2-94,P_B1_38,completion,assert,V-TXT-3,property,,txt3
+B2-95,P_B1_42,completion,assert,V-BIN-4,property,,binp4
+B2-96,P_B1_181,completion,assert,V-BIN-6,property,,binp6
+B2-97,P_B1_48,completion,assert,V-BIN-19,property open,"the specification does not state whether each subsequent read_req is triggered specifically on the same cycle as tx_end_p, nor what happens if a bus read completes (read_done) while tx_busy is still asserted",binp19
+B2-98,P_B1_190,safety,assert,V-TX-5,property open,"the specification does not specify the exact pulse width and cycle alignment of new_tx_data relative to tx_data, tx_busy, and tx_end_p, nor how the first byte of a TX response or ACK is launched when tx_busy is already low",txp5
+B2-99,P_B1_19,safety,cover,COV-11,cover,,"binary_header(17,255,255,2) ##1 read_beat[*2] ##1 ack_byte"
+B2-100,P_B1_209,safety,cover,COV-22,cover,,(new_tx_data && tx_sm==HIGH_DIGIT) ##1 tx_busy[*3] ##1 tx_end_p ##1 (new_tx_data && tx_sm==LOW_DIGIT)
+B2-101,P_B2_57,safety,cover,none,cover,,upper_read ##[1:$] response
+B2-102,P_B1_58,safety,cover,none,cover,,"binary_header(16,255,255,1) ##1 read_beat[*1] ##1 !new_tx_data"
+B2-103,P_B1_70,safety,assert,V-BUS-1,property,,bus1
+B2-104,P_B1_71,safety,assert,V-BUS-2,property,,bus2
+B2-105,P_B1_73,completion,assert,V-BUS-4,property,,bus4
+B2-106,P_B1_29,safety,assert,V-BUS-6,property,,bus6
+B2-107,P_B2_107,completion,assert,V-BIN-18,property open,"the specification omits the Parser state reference figure (§4.4) and does not confirm the exact state transitions or RTL mapping of main_sm, tx_sm, read_req, write_req, bin_byte_count, read_done, read_done_s, read_data_s, addr_auto_inc, and send_stat_flag",(txt4) and (payload_write) and (bus4)
+B2-108,P_B2_108,safety,assert,none,property,,write_req && !int_gnt |=> write_req
+B2-109,P_B1_5,completion,assert,none,property,,txt4
+B2-110,P_B2_110,completion,assert,none,property,,payload_write
+B2-111,P_B1_1,safety,assert,none,property,,rst2
+B2-112,P_B2_112,safety,cover,none,cover,,(write_req && !int_gnt) ##1 (write_req && int_gnt) ##1 int_write
+B2-113,P_B1_17,safety,cover,none,cover,,"!new_tx_data throughout text_write(""W"",32,""A"",""F"",13)"
+B2-114,P_B1_22,safety,cover,none,cover,,"!new_tx_data throughout (binary_header(34,255,255,2) ##2 write_beat[*2])"
+B3-1,P_B1_24,safety,assert,V-RST-1,property,,rst1
+B3-2,P_B1_1,safety,assert,V-RST-2,property open,"the specification does not state the exact reset values of int_req, int_read, int_write, int_address, int_wr_data, new_tx_data, tx_data, and internal registers including bin_byte_count when reset is asserted",rst2
+B3-3,P_B2_19,completion,assert,V-BIN-1,property,,binp1
+B3-4,P_B1_42,completion,assert,V-BIN-4,property,,binp4
+B3-5,P_B1_43,completion,assert,V-BIN-5,property,,binp5
+B3-6,P_B1_89,completion,assert,V-BIN-7,property,,binp7
+B3-7,P_B1_90,completion,assert,V-BIN-8,property,,binp8
+B3-8,P_B2_23,completion,assert,V-BIN-13,property,,binp13
+B3-9,P_B2_4,completion,assert,V-BIN-18,property open,"the specification omits the Parser state reference figure and does not define the exact state transitions of main_sm or the exact RTL mapping of main_sm, tx_sm, read_req, write_req, bin_byte_count, read_done, read_done_s, read_data_s, addr_auto_inc, and send_stat_flag",binp18
+B3-10,P_B3_10,completion,assert,none,property,,(binp17) and (read_ack)
+B3-11,P_B1_58,safety,cover,COV-10,cover,,"binary_header(16,255,255,1) ##1 read_beat[*1] ##1 !new_tx_data"
+B3-12,P_B1_19,safety,cover,COV-11,cover,,"binary_header(17,255,255,2) ##1 read_beat[*2] ##1 ack_byte"
+B3-13,P_B1_20,safety,cover,COV-12,cover,,"binary_header(18,255,255,2) ##1 read_beat[*2] ##1 !new_tx_data"
+B3-14,P_B1_61,safety,cover,COV-13,cover,,"binary_header(16,255,255,0) ##1 read_beat[*256] ##1 !new_tx_data"
+B3-15,P_B1_111,safety,cover,COV-14,cover,,"!new_tx_data throughout (binary_header(32,255,255,1) ##2 write_beat[*1])"
+B3-16,P_B1_21,safety,cover,COV-15,cover,,"binary_header(33,255,255,2) ##2 write_beat ##1 (write_beat intersect (1 ##1 ack_byte ##2 1))"
+B3-17,P_B1_22,safety,cover,COV-16,cover,,"!new_tx_data throughout (binary_header(34,255,255,2) ##2 write_beat[*2])"
+B3-18,P_B1_131,safety,cover,COV-17,cover,,"!new_tx_data throughout (binary_header(32,255,255,0) ##2 write_beat[*256])"
+B3-19,P_B1_24,safety,assert,V-RST-1,property,,rst1
+B3-20,P_B1_1,safety,assert,V-RST-2,property open,"the specification does not state the exact reset values of int_req, int_read, int_write, int_address, int_wr_data, new_tx_data, tx_data, main_sm, and internal registers when reset is asserted",rst2
+B3-21,P_B1_26,safety,assert,V-RST-3,property open,the specification does not state whether synchronous logic in uart_parser updates on the rising edge or falling edge of clock,rst3
+B3-22,P_B1_27,safety,assert,V-RST-4,property,,rst4
+B3-23,P_B1_4,completion,assert,V-TXT-1,property,,txt1
+B3-24,P_B1_37,completion,assert,V-TXT-2,property,,txt2
+B3-25,P_B1_5,completion,assert,V-TXT-4,property,,txt4
+B3-26,P_B1_82,completion,assert,V-TXT-6,property,,txt6
+B3-27,P_B2_17,completion,assert,V-TXT-7,property,,txt7
+B3-28,P_B1_39,completion,assert,V-TXT-8,property,,txt8
+B3-29,P_B1_40,completion,assert,V-TXT-9,property,,txt9
+B3-30,P_B1_6,completion,assert,V-TXT-10,property open,"the specification does not define the valid hex digit counts for text-mode 16-bit address and 8-bit data fields, including zero-extension of shorter fields, shift or truncate versus error on excess digits, and whether an empty hex field is rejected as an error",txt10
+B3-31,P_B1_85,completion,assert,V-TXT-11,property open,"the specification does not specify the handling of leading whitespace before R/r or W/w, multiple whitespace characters in Text Write fields, trailing whitespace before EOL, or bare CR or LF (including CRLF pairs) received while main_sm is in IDLE",txt11
+B3-32,P_B2_19,completion,assert,V-BIN-1,property,,binp1
+B3-33,P_B3_33,completion,assert,V-BIN-2,property,,binp2
+B3-34,P_B2_23,completion,assert,V-BIN-13,property,,binp13
+B3-35,P_B1_184,completion,assert,V-BIN-14,property open,"the specification does not clarify whether a Binary NOP command consumes the full 5-byte binary header (address high, address low, length) or completes immediately after Byte 2",binp14
+B3-36,P_B1_92,completion,assert,V-BIN-15,property open,the specification does not define the intended behavior when binary command byte bits [5:4] equal 11 or whether bits [7:6] and [3:2] of Byte 2 are ignored,binp15
+B3-37,P_B2_4,completion,assert,V-BIN-18,property open,"the parser state reference figure is missing from spec 4.4, so the exact state transitions and RTL signal mappings of main_sm, tx_sm, read_req, write_req, bin_byte_count, read_done, read_done_s, read_data_s, addr_auto_inc, and send_stat_flag are not specified",binp18
+B3-38,P_B1_11,completion,assert,V-E2E-1,property,,e2e1
+B3-39,P_B1_12,completion,assert,V-E2E-2,property,,e2e2
+B3-40,P_B1_13,completion,assert,V-E2E-3,property,,e2e3
+B3-41,P_B1_14,completion,assert,V-E2E-4,property,,e2e4
+B3-42,P_B1_51,completion,assert,V-E2E-5,property,,e2e5
+B3-43,P_B1_116,safety,cover,V-E2E-6,property open,"the specification does not define the intended behavior of main_sm, bus requests, and TX responses when new_rx_data arrives while a bus request is pending or a TX transmission is still in progress",rx && ((int_req && !int_gnt) || tx_busy)
+B3-44,P_B1_53,safety,cover,COV-1,cover,,reset_exit && reset_state
+B3-45,P_B1_57,safety,cover,COV-7,cover,,"invalid_text ##1 main_sm==ERROR_EOL ##1 (main_sm==ERROR_EOL && bus_quiet && byte_at(""!"")) ##2 byte_at(13) ##2 upper_read"
+B3-46,P_B1_106,safety,cover,COV-8,cover,,(command_ready && byte_at(0) && bus_quiet) ##2 (byte_at(0) && bus_quiet) ##1 (main_sm==IDLE && bus_quiet && !new_tx_data)
+B3-47,P_B1_132,safety,cover,COV-21,cover,,"binary_header(32,0,0,2) ##2 byte_at(0) ##1 int_gnt ##1 (int_write && int_wr_data==0) ##2 byte_at(255) ##1 int_gnt ##1 (int_write && int_wr_data==255) ##[1:$] binary_header(16,0,0,2) ##1 (read_beat intersect (1 ##2 int_rd_data==0 ##4 1)) ##1 (read_beat intersect (1 ##2 int_rd_data==255 ##4 1))"
+B3-48,P_B1_65,safety,cover,COV-23,cover,,"upper_read ##[1:$] response ##[1:$] (tx_end_p && tx_sm==LF_SENT) ##1 binary_header(16,0,0,1) ##1 read_beat ##1 lower_read"
+B3-49,P_B1_116,safety,cover,COV-24,cover,,rx && ((int_req && !int_gnt) || tx_busy)
+B3-50,P_B1_24,safety,assert,V-RST-1,property,,rst1
+B3-51,P_B1_1,safety,assert,V-RST-2,property open,"What are the exact reset values of tx_sm, int_req, int_read, int_write, int_address, int_wr_data, new_tx_data, tx_data, and other internal registers when reset is asserted?",rst2
+B3-52,P_B1_26,safety,assert,V-RST-3,property open,"Does all synchronous logic in uart_parser, including tx_sm, update on the rising edge of clock?",rst3
+B3-53,P_B1_27,safety,assert,V-RST-4,property,,rst4
+B3-54,P_B1_33,completion,assert,V-BUS-10,property,,bus10
+B3-55,P_B1_38,completion,assert,V-TXT-3,property,,txt3
+B3-56,P_B2_4,completion,assert,V-BIN-18,property open,"What are the exact state encodings and transitions from the missing Parser state reference figure and the exact RTL mapping of main_sm, tx_sm, read_req, write_req, bin_byte_count, read_done, read_done_s, read_data_s, addr_auto_inc, and send_stat_flag?",binp18
+B3-57,P_B1_187,safety,assert,V-TX-2,property,,txp2
+B3-58,P_B1_189,safety,assert,V-TX-4,property,,txp4
+B3-59,P_B1_190,safety,assert,V-TX-5,property open,"What are the exact pulse width and cycle alignment of new_tx_data relative to tx_data, tx_busy, and tx_end_p, and how does tx_sm launch the first byte of a TX response or ACK when tx_busy is already low?",txp5
+B3-60,P_B3_60,completion,assert,V-E2E-6,property open,What is the intended behavior when new_rx_data asserts while int_req is still waiting for int_gnt or while tx_sm has a TX response or ACK transmission in progress?,(bus3) and (txp2)
+B3-61,P_B2_42,safety,assert,none,property,,raw_return
+B3-62,P_B3_62,safety,assert,none,property,,(read_ack) and (write_ack) and (nop && rx_data[0] |=> ack_byte)
+B3-63,P_B1_209,safety,cover,COV-22,cover,,(new_tx_data && tx_sm==HIGH_DIGIT) ##1 tx_busy[*3] ##1 tx_end_p ##1 (new_tx_data && tx_sm==LOW_DIGIT)
+B3-64,P_B1_116,safety,cover,COV-24,cover,,rx && ((int_req && !int_gnt) || tx_busy)

@@ -1,0 +1,38 @@
+Slang 12.2.0    profile apb_agent    errors 0    checker ['i2c.sva_checker']
+in file included from sva/apb_to_i2c_sva.sv:293:
+sva/assumptions.svh:7:5: warning: sequence can never be matched [-Wseq-no-match]
+    ONE_RESET && PRESETn |=> PRESETn);
+    ^~~~~~~~~~~~~~~~~~~~
+sva/assumptions.svh:7:5: note: expression is always false
+    ONE_RESET && PRESETn |=> PRESETn);
+    ^~~~~~~~~~~~~~~~~~~~
+sva/assumptions.svh:63:5: warning: sequence can never be matched [-Wseq-no-match]
+    LEGAL_OPS && PSELx |-> legal);
+    ^~~~~~~~~~~~~~~~~~
+sva/assumptions.svh:63:5: note: expression is always false
+    LEGAL_OPS && PSELx |-> legal);
+    ^~~~~~~~~~~~~~~~~~
+sva/assumptions.svh:71:5: warning: sequence can never be matched [-Wseq-no-match]
+    RUN_INIT && PSELx && (tx_addr || rx_addr) |-> saw_config && saw_timeout);
+    ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+sva/assumptions.svh:71:5: note: expression is always false
+    RUN_INIT && PSELx && (tx_addr || rx_addr) |-> saw_config && saw_timeout);
+    ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+sva/assumptions.svh:79:5: warning: sequence can never be matched [-Wseq-no-match]
+    RUN_INIT && serial_frame |-> !cfg_write);
+    ^~~~~~~~~~~~~~~~~~~~~~~~
+sva/assumptions.svh:79:5: note: expression is always false
+    RUN_INIT && serial_frame |-> !cfg_write);
+    ^~~~~~~~~~~~~~~~~~~~~~~~
+sva/assumptions.svh:87:5: warning: sequence can never be matched [-Wseq-no-match]
+    NO_ZERO_TIMEOUT && timeout_write |-> |PWDATA[13:0]);
+    ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+sva/assumptions.svh:87:5: note: expression is always false
+    NO_ZERO_TIMEOUT && timeout_write |-> |PWDATA[13:0]);
+    ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+sva/assumptions.svh:95:5: warning: sequence can never be matched [-Wseq-no-match]
+    FAIR_RX_READ && !INT_RX |-> s_eventually (accepted && rx_addr));
+    ^~~~~~~~~~~~~~~~~~~~~~~
+sva/assumptions.svh:95:5: note: expression is always false
+    FAIR_RX_READ && !INT_RX |-> s_eventually (accepted && rx_addr));
+    ^~~~~~~~~~~~~~~~~~~~~~~

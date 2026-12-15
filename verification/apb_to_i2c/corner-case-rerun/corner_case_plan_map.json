@@ -1,0 +1,362 @@
+[
+  {
+    "id": "CC-1",
+    "scenario": "Push 15 32-bit entries into DUT_FIFO_TX via APB writes at 0x0 without pops until f_full asserts, then pop all 15 entries via TX operations until counter reaches 0 and f_empty asserts.",
+    "checks": [
+      "V-CC-1"
+    ],
+    "covers": [
+      "COV-9"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-2",
+    "scenario": "Fill DUT_FIFO_TX to f_full (counter==15), then issue one more APB write to address 0x0 while no TX pop occurs.",
+    "checks": [
+      "V-CC-2"
+    ],
+    "covers": [
+      "COV-10"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-3",
+    "scenario": "With DUT_FIFO_TX empty (counter==0, f_empty==1), assert DUT_FIFO_TX.rd_en (TX_RD_EN).",
+    "checks": [
+      "V-CC-3"
+    ],
+    "covers": [
+      "COV-11"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-4",
+    "scenario": "Push 15 32-bit entries into DUT_FIFO_RX without APB reads until f_full asserts, then drain all 15 entries via APB reads at 0x4 until counter reaches 0 and f_empty asserts.",
+    "checks": [
+      "V-CC-4"
+    ],
+    "covers": [
+      "COV-12"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-5",
+    "scenario": "Fill DUT_FIFO_RX to f_full (counter==15), then assert DUT_FIFO_RX.wr_en for one additional write while no APB read occurs.",
+    "checks": [
+      "V-CC-5"
+    ],
+    "covers": [
+      "COV-13"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-6",
+    "scenario": "With DUT_FIFO_RX empty (counter==0, f_empty==1), issue an APB read at address 0x4.",
+    "checks": [
+      "V-CC-6"
+    ],
+    "covers": [
+      "COV-14"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-7",
+    "scenario": "Perform more than 16 pushes and pops through DUT_FIFO_TX or DUT_FIFO_RX so wr_ptr and rd_ptr run through 0..15 and wrap from 15 back to 0.",
+    "checks": [
+      "V-CC-7"
+    ],
+    "covers": [
+      "COV-15"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-8",
+    "scenario": "Run TX or RX serial phases with DATA_CONFIG_REG[13:2] at 4095 so count_send_data or count_receive_data runs through 0..4095 and crosses its maximum value.",
+    "checks": [
+      "V-CC-8"
+    ],
+    "covers": [
+      "COV-16"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-9",
+    "scenario": "Program TIMEOUT_TX to a 14-bit value greater than 4095 (4096..16383) or equal to 4095, then hold TX in IDLE while count_timeout increments to its 12-bit maximum (4095) and steps once more.",
+    "checks": [
+      "V-CC-9"
+    ],
+    "covers": [
+      "COV-17"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-10",
+    "scenario": "Advance byte-group progression counters count_tx and count_rx through all 4 byte phases (values 0..3 for control, address, data0, data1) and observe transition after value 3 or upon NACK retry.",
+    "checks": [
+      "V-CC-10"
+    ],
+    "covers": [
+      "COV-18"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-11",
+    "scenario": "Program timing divisor DATA_CONFIG_REG[13:2] to 0, 1, and 4095 (12'hFFF), then initiate TX and RX serial transfers.",
+    "checks": [
+      "V-CC-11"
+    ],
+    "covers": [
+      "COV-19"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-12",
+    "scenario": "Program timeout register TIMEOUT_TX to 0, 1, 4095, and 16383 (14'h3FFF), then enter TX mode with non-empty TX FIFO.",
+    "checks": [
+      "V-CC-12"
+    ],
+    "covers": [
+      "COV-20"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-13",
+    "scenario": "Execute back-to-back APB transfers with no idle cycle between them: consecutive 0x0 TX writes, consecutive 0x4 RX reads, and mixed sequences (0x8 config write followed immediately by 0xC timeout write followed immediately by 0x0 TX write, or 0x0 write followed immediately by 0x4 read).",
+    "checks": [
+      "V-CC-13"
+    ],
+    "covers": [
+      "COV-21"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-14",
+    "scenario": "Queue two or more 32-bit entries in DUT_FIFO_TX in TX mode so that after the first transfer completes and asserts fifo_tx_rd_en, TX FIFO remains non-empty and the controller proceeds directly to transmit the second entry.",
+    "checks": [
+      "V-CC-14"
+    ],
+    "covers": [
+      "COV-22"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-15",
+    "scenario": "In RX mode, receive a second 32-bit I2C frame immediately after the first frame finishes stop/idle with no idle gap.",
+    "checks": [
+      "V-CC-15"
+    ],
+    "covers": [
+      "COV-23"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-16",
+    "scenario": "Issue APB writes to 0x0 (pushing new words into DUT_FIFO_TX) while module_i2c is actively serializing an earlier TX entry on SDA and SCL.",
+    "checks": [
+      "V-CC-16"
+    ],
+    "covers": [
+      "COV-24"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-17",
+    "scenario": "While a TX or RX transfer is in progress, the remote I2C device repeatedly NACKs on SDA during response states or holds SCL LOW (clock stretching).",
+    "checks": [
+      "V-CC-17"
+    ],
+    "covers": [
+      "COV-25"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-18",
+    "scenario": "Issue an APB transfer to an unimplemented address (PADDR not in {0x0, 0x4, 0x8, 0xC}) or with an unsupported PWRITE direction (read from 0x0, 0x8, or 0xC; write to 0x4).",
+    "checks": [
+      "V-CC-18"
+    ],
+    "covers": [
+      "COV-26"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-19",
+    "scenario": "Interleave APB reads at 0x4 from DUT_FIFO_RX while RX serial reception is active on SDA/SCL, or interleave APB writes at 0x0 into DUT_FIFO_TX while TX serial transmission is active.",
+    "checks": [
+      "V-CC-19"
+    ],
+    "covers": [
+      "COV-27"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-20",
+    "scenario": "Write APB address 0x8 to change DATA_CONFIG_REG[1:0] (TX to idle, TX to RX, RX to TX, or active TX/RX to error mode 2'b11) while a TX or RX serial transfer is in progress.",
+    "checks": [
+      "V-CC-20"
+    ],
+    "covers": [
+      "COV-28"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-21",
+    "scenario": "Write APB address 0x8 to modify timing divisor DATA_CONFIG_REG[13:2] or write APB address 0xC to modify TIMEOUT_TX while a TX/RX serial transfer or TX IDLE timeout count is in progress.",
+    "checks": [
+      "V-CC-21"
+    ],
+    "covers": [
+      "COV-29"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-22",
+    "scenario": "Assert PRESETn=0 mid-way through an active TX transfer (during START, CONTROLIN_*, ADDRESS_*, DATA0_*, DATA1_*, NACK, or STOP) with non-empty TX FIFO, then deassert PRESETn, reprogram config/timeout, and run a normal TX transfer.",
+    "checks": [
+      "V-CC-22"
+    ],
+    "covers": [
+      "COV-30"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-23",
+    "scenario": "Assert PRESETn=0 in the middle of an active RX transfer or active APB access phase (PSELx=1, PENABLE=1), then deassert PRESETn and resume normal APB and RX/TX operation.",
+    "checks": [
+      "V-CC-23"
+    ],
+    "covers": [
+      "COV-31"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-24",
+    "scenario": "Assert wr_en=1 and rd_en=1 on the exact same PCLK edge in DUT_FIFO_TX (APB 0x0 write simultaneous with fifo_tx_rd_en) or in DUT_FIFO_RX (fifo_rx_wr_en simultaneous with APB 0x4 read), tested at empty (counter==0), mid-occupancy (1..14), and full (counter==15).",
+    "checks": [
+      "V-CC-24"
+    ],
+    "covers": [
+      "COV-32"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-25",
+    "scenario": "An APB write to 0x8 changing mode (including to 2'b11 error mode) completes on the exact same PCLK edge that TX asserts fifo_tx_rd_en or reaches its timeout comparison threshold.",
+    "checks": [
+      "V-CC-25"
+    ],
+    "covers": [
+      "COV-33"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-26",
+    "scenario": "Program DATA_CONFIG_REG[1:0]=2'b11 to enter error mode (asserting ERROR and PSLVERR), then reprogram DATA_CONFIG_REG[1:0] to 2'b00, 2'b10, or 2'b01 and execute a normal TX or RX operation.",
+    "checks": [
+      "V-CC-26"
+    ],
+    "covers": [
+      "COV-34"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-27",
+    "scenario": "Inject NACK during CONTROLIN_*, ADDRESS_*, DATA0_*, or DATA1_* response phase of a TX transfer so the controller enters NACK retry, then provide ACK on the retry to finish the transfer and proceed to a subsequent normal TX transfer.",
+    "checks": [
+      "V-CC-27"
+    ],
+    "covers": [
+      "COV-35"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-28",
+    "scenario": "Inject NACK during an RX response phase so the RX state machine branches through delay or NACK handling to stop/idle, then initiate a normal RX transfer.",
+    "checks": [
+      "V-CC-28"
+    ],
+    "covers": [
+      "COV-36"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-29",
+    "scenario": "In TX mode IDLE, allow count_timeout to approach and reach TIMEOUT_TX while TX FIFO transitions from empty to non-empty before, at, and after the timeout threshold.",
+    "checks": [
+      "V-CC-29"
+    ],
+    "covers": [
+      "COV-37"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-30",
+    "scenario": "Perform APB writes to 0x8 or 0xC with non-zero upper bits in PWDATA[31:14].",
+    "checks": [
+      "V-CC-30"
+    ],
+    "covers": [
+      "COV-38"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  }
+]

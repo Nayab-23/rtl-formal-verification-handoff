@@ -1,0 +1,11 @@
+MM-18/29: even with pull-ups, post-reset lines are 0/0; RX_DATA_IN is xxxxxxxx
+MM-21: write-only register reads at 0x8 and 0xc completed with ready, no error and no register update
+MM-1/17: mode 10 with pending TX, timeout 100 and no external START gave TX=IDLE and RX=START
+MM-11: mode 01 controller drove SDA high while peer pulled low, resolving to X
+MM-16: zero timeout held TX in IDLE but TX drove SDA_OUT=0 and incremented bit timing
+MM-15: mode 11 asserted PSLVERR and left RX in IDLE while RX timing counter advanced
+MM-14: with timeout register 4096, idle counter reached 4095 and wrapped to zero
+MM-13: empty FIFO accepted the write pointer step but left occupancy 0
+MM-12: after a write, idle next-count wire=2 while registered count=1
+MM-13: full FIFO accepted the read pointer step but left occupancy 15
+sva_package_apb_to_i2c_spec_rtl 2/sva/directed.sv:113: $finish called at 41460000 (1ps)

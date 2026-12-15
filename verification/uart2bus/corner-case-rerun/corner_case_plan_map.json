@@ -1,0 +1,377 @@
+[
+  {
+    "id": "CC-1",
+    "scenario": "During a binary WRITE, a payload byte sets the single pending write request flag (write_req, int_req = 1) while int_gnt stays 0, and the next payload byte arrives on rx_data/new_rx_data before the first write is granted.",
+    "checks": [
+      "V-CC-1"
+    ],
+    "covers": [
+      "COV-8"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-2",
+    "scenario": "A binary READ with auto-increment enabled (bit [1] = 0) starts at address 0xFFFF with length >= 2 (e.g., length = 2), causing the address to increment past its 16-bit maximum after the first granted read.",
+    "checks": [
+      "V-CC-2"
+    ],
+    "covers": [
+      "COV-9"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-3",
+    "scenario": "A binary WRITE with auto-increment enabled (bit [1] = 0) starts at address 0xFFFF with length >= 2 (e.g., length = 2), causing the address to increment past its 16-bit maximum after the first granted write.",
+    "checks": [
+      "V-CC-3"
+    ],
+    "covers": [
+      "COV-10"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-4",
+    "scenario": "A 256-byte (length = 0) binary READ or WRITE with auto-increment enabled runs through the full 8-bit length counter range (bin_byte_count) starting at 0x0000, 0xFF00 (ending at 0xFFFF), and 0xFF80 (crossing 0xFFFF).",
+    "checks": [
+      "V-CC-4",
+      "V-CC-5"
+    ],
+    "covers": [
+      "COV-11"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-5",
+    "scenario": "A binary READ command is issued with length = 0 (256 bytes), tested both with ACK disabled (bit [0] = 0) and ACK enabled (bit [0] = 1).",
+    "checks": [
+      "V-CC-6"
+    ],
+    "covers": [
+      "COV-12"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-6",
+    "scenario": "A binary WRITE command is issued with length = 0 (256 payload bytes), tested both with ACK disabled (bit [0] = 0) and ACK enabled (bit [0] = 1).",
+    "checks": [
+      "V-CC-7"
+    ],
+    "covers": [
+      "COV-13"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-7",
+    "scenario": "Binary READ and binary WRITE commands are issued with length = 1 (minimum transfer size) and length = 255 (0xFF, largest non-zero length encoding), with and without ACK.",
+    "checks": [
+      "V-CC-8"
+    ],
+    "covers": [
+      "COV-14"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-8",
+    "scenario": "A text READ or text WRITE command supplies 0 hex digits, 1 hex digit, 4 hex digits, or more than 4 hex digits (e.g., 5 hex digits) for the hexadecimal address field before EOL.",
+    "checks": [
+      "V-CC-9"
+    ],
+    "covers": [
+      "COV-15"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-9",
+    "scenario": "A text WRITE command supplies 0 hex digits, 1 hex digit, 2 hex digits, or more than 2 hex digits (e.g., 3 hex digits) for the hexadecimal data byte field.",
+    "checks": [
+      "V-CC-10"
+    ],
+    "covers": [
+      "COV-16"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-10",
+    "scenario": "Text READ and text WRITE commands contain multiple consecutive space (0x20) and tab (0x09) characters in delimiter fields, or trailing whitespace before CR/LF.",
+    "checks": [
+      "V-CC-11",
+      "V-CC-12"
+    ],
+    "covers": [
+      "COV-17"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-11",
+    "scenario": "Two commands arrive with no idle cycle between them: same kind twice (text write then text write, text read then text read, binary write then binary write, binary read then binary read) and mixed kinds (text command then binary 0x00 command, binary command then text command, binary NOP then binary READ/WRITE).",
+    "checks": [
+      "V-CC-13"
+    ],
+    "covers": [
+      "COV-18"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-12",
+    "scenario": "A valid text READ or text WRITE command is terminated by CR (0x0D) immediately followed by LF (0x0A) (CRLF sequence), and then another valid text or binary command is sent.",
+    "checks": [
+      "V-CC-14"
+    ],
+    "covers": [
+      "COV-19"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-13",
+    "scenario": "A text or binary read/write raises int_req while int_gnt remains deasserted for multiple clock cycles before finally asserting.",
+    "checks": [
+      "V-CC-15"
+    ],
+    "covers": [
+      "COV-20"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-14",
+    "scenario": "New RX bytes arrive via new_rx_data while tx_sm is still transmitting a 4-byte text read response, a multi-byte binary read response, or a 0x5A ACK byte (tx_busy active).",
+    "checks": [
+      "V-CC-16"
+    ],
+    "covers": [
+      "COV-21"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-15",
+    "scenario": "A new text or binary command begins arriving on rx_data/new_rx_data while a previous text read or text write bus request is still pending (int_req = 1, int_gnt = 0).",
+    "checks": [
+      "V-CC-17"
+    ],
+    "covers": [
+      "COV-22"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-16",
+    "scenario": "tx_busy is already high when the parser finishes a read or ACK-enabled command and needs to transmit the first response or 0x5A ACK byte.",
+    "checks": [
+      "V-CC-18"
+    ],
+    "covers": [
+      "COV-23"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-17",
+    "scenario": "During a multi-byte binary READ, UART TX serialization of each read byte alternates with bus read requests/grants for subsequent bytes while unrelated RX bytes arrive concurrently on rx_data/new_rx_data.",
+    "checks": [
+      "V-CC-19",
+      "V-CC-20"
+    ],
+    "covers": [
+      "COV-24"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-18",
+    "scenario": "Consecutive commands switch between modes and binary options: e.g., binary WRITE with auto-increment disabled and ACK enabled, followed by binary READ with auto-increment enabled and ACK disabled, followed by text READ and text WRITE.",
+    "checks": [
+      "V-CC-21"
+    ],
+    "covers": [
+      "COV-25"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-19",
+    "scenario": "A 0x00 byte is received in the middle of an active text READ or text WRITE command (parser not in IDLE), followed by CR or LF and a valid command.",
+    "checks": [
+      "V-CC-22"
+    ],
+    "covers": [
+      "COV-26"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-20",
+    "scenario": "Asynchronous active-high reset is asserted mid-text command parse, mid-binary frame/payload reception, while int_req is waiting for int_gnt, on the cycle int_read is asserted before int_rd_data is sampled, and mid-TX response/ACK transmission; reset is then released and normal text and binary commands are executed.",
+    "checks": [
+      "V-CC-23"
+    ],
+    "covers": [
+      "COV-27"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-21",
+    "scenario": "int_gnt is already asserted (e.g., tied high per §3.2) on the exact clock cycle a bus read or write request is generated by EOL (text mode), length byte (binary READ), or payload byte (binary WRITE).",
+    "checks": [
+      "V-CC-24"
+    ],
+    "covers": [
+      "COV-28"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-22",
+    "scenario": "int_gnt asserts on the exact same clock cycle as new_rx_data delivering the next binary WRITE payload byte, or on the exact same cycle as tx_end_p (tx_busy falling edge) during a binary READ.",
+    "checks": [
+      "V-CC-25"
+    ],
+    "covers": [
+      "COV-29"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-23",
+    "scenario": "In a binary WRITE with ACK enabled (bit [0] = 1), the final payload byte is received while int_gnt is low (bus write stalled), testing whether 0x5A ACK transmission starts upon payload reception or only after the final bus write is granted.",
+    "checks": [
+      "V-CC-26"
+    ],
+    "covers": [
+      "COV-30"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-24",
+    "scenario": "An illegal character or invalid syntax occurs in text mode (in IDLE, in whitespace field, in data field, or in address field), followed by extra garbage characters, then CR (0x0D) or LF (0x0A), and immediately followed by a valid text READ, text WRITE, or binary command.",
+    "checks": [
+      "V-CC-27"
+    ],
+    "covers": [
+      "COV-31"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-25",
+    "scenario": "A binary command frame is received with undefined command type bits [5:4] = 11 in Byte 2, followed by subsequent normal commands.",
+    "checks": [
+      "V-CC-28"
+    ],
+    "covers": [
+      "COV-32"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-26",
+    "scenario": "int_gnt is asserted spuriously while int_req is low (no pending read or write operation).",
+    "checks": [
+      "V-CC-29"
+    ],
+    "covers": [
+      "COV-33"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-27",
+    "scenario": "A binary NOP (bits [5:4] = 00) is sent with non-zero address bytes and non-zero length byte, both with ACK enabled and ACK disabled, verifying no bus transaction occurs and checking whether Bytes 3..5 are consumed before returning to IDLE and sending 0x5A.",
+    "checks": [
+      "V-CC-30"
+    ],
+    "covers": [
+      "COV-34"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-28",
+    "scenario": "A binary NOP, READ, or WRITE command has unused/reserved command byte bits [7:6] or [3:2] set to non-zero values.",
+    "checks": [
+      "V-CC-31"
+    ],
+    "covers": [
+      "COV-35"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-29",
+    "scenario": "A multi-byte binary READ or binary WRITE (length = 2..255 and length = 0 for 256 bytes) is executed with auto-increment disabled (bit [1] = 1).",
+    "checks": [
+      "V-CC-32"
+    ],
+    "covers": [
+      "COV-36"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-30",
+    "scenario": "Text READ returns data covering all hex nibble boundaries (0x0, 0x9, 0xA, 0xF, e.g., int_rd_data = 0x09, 0x9A, 0xAF, 0x00, 0xFF) to check uppercase ASCII hex conversion and CR/LF termination.",
+    "checks": [
+      "V-CC-33"
+    ],
+    "covers": [
+      "COV-37"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  },
+  {
+    "id": "CC-31",
+    "scenario": "Text READ and WRITE commands exercise both upper and lower case command letters (R, r, W, w), mixed-case hex digits (0-9, A-F, a-f), and immediately adjacent non-hex ASCII codes (0x2F, 0x3A, 0x40, 0x47, 0x60, 0x67).",
+    "checks": [
+      "V-CC-34"
+    ],
+    "covers": [
+      "COV-38"
+    ],
+    "check_in_test_plan": true,
+    "cover_in_test_plan": true
+  }
+]

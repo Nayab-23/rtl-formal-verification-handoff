@@ -1,0 +1,6 @@
+{
+  "verification/uart2bus/parser-followup/property_comparison.csv": "evidence/uart_historical_formal_comparison.csv",
+  "verification/uart2bus/parser-followup/props/uart_parser_bind.sv": "verification/uart2bus/parser-baseline/props/uart_parser_bind.sv",
+  "verification/uart2bus/parser-followup/reports/rate_safety.txt": "evidence/uart_rate_safety_report.txt",
+  "verification/uart2bus/parser-followup/reports/rate_write_witnesses.txt": "evidence/uart_rate_write_report.txt"
+}

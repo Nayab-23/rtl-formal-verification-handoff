@@ -1,0 +1,3754 @@
+meta:
+  design: uart2bus
+  top: uart_parser
+  rtl_params: AW=16
+  rtl_filelist: [workspace path]
+  spec_files:
+  - [workspace path]
+  spec_markdown: [workspace path]
+  structure_graph: [workspace path]
+  generated_by: Stage 0, gemini-4-neon (thinking high), 2026-12-14T09-15-37, $2.11; see stage0/2026-12-14T09-15-37/
+  version: '3'
+  status: approved
+  approved_at: '2026-12-14T09:36:29+00:00'
+  approved_hash: c1a4394724465c85
+  notes: ''
+summary:
+  text: 'The verification target uart_parser is the protocol parser and internal bus transaction controller within the uart2bus_top
+    UART-to-Bus core (§1, §5.1, §6.3). It bridges a byte-level UART front-end interface (rx_data, new_rx_data, tx_data, new_tx_data,
+    tx_busy) to an internal 16-bit-address, 8-bit-data request/grant bus (int_address, int_wr_data, int_write, int_rd_data,
+    int_read, int_req, int_gnt) (§1, §3.1, §3.3, §6.3). The parser supports two command modes selected from idle: an ASCII
+    text mode supporting single-byte read (R/r) and write (W/w) commands delimited by whitespace and terminated by CR or LF,
+    with end-of-line error recovery on malformed input (§4.1, §4.2), and a binary mode entered on an initial 0x00 byte supporting
+    NOP, READ, and WRITE commands of 1 to 256 bytes (length 0 represents 256 bytes) with optional address auto-increment and
+    optional 0x5A ACK transmission (§4.1, §4.3, §8). Parsed address, data, and length fields are stored in internal parameter
+    registers and queued via pending read/write request flags whose OR drives int_req until int_gnt converts the pending request
+    into a one-cycle int_read or int_write strobe; bus read data is sampled on the cycle after int_read, formatted as two
+    uppercase ASCII hex digits plus CR and LF in text mode or raw bytes in binary mode, and sequenced over UART TX using tx_busy
+    falling-edge detection (tx_end_p) (§3.2, §5.2, §5.3).'
+blocks:
+- id: B1
+  name: UART Command Parser and Bus Controller
+  module: uart_parser
+  instance: uart_parser
+  role: Protocol parser and bus transaction controller supporting text and binary command modes; decodes received UART bytes,
+    manages internal bus request/grant read and write transactions, and formats TX read responses and optional ACK bytes.
+  source: §1, §5.1, §6.3
+clocks_resets:
+- id: CR1
+  name: clock
+  kind: clock
+  polarity: not stated
+  scope: uart_parser
+  source: §3.1, §7
+- id: CR2
+  name: reset
+  kind: reset
+  polarity: asynchronous active-high
+  scope: uart_parser
+  source: §3.1, §7
+modes:
+- id: M1
+  name: Text mode
+  encoding: Initial byte R or r (read) or W or w (write) while in IDLE
+  source: §4.1, §4.2
+- id: M2
+  name: Binary mode
+  encoding: Initial zero byte 0x00 while in IDLE
+  source: §4.1, §4.3, §8
+- id: M3
+  name: Binary NOP command
+  encoding: Byte 2 command/options bits [5:4] = 00
+  source: §4.3, §4.3.3
+- id: M4
+  name: Binary READ command
+  encoding: Byte 2 command/options bits [5:4] = 01
+  source: §4.3, §4.3.1
+- id: M5
+  name: Binary WRITE command
+  encoding: Byte 2 command/options bits [5:4] = 10
+  source: §4.3, §4.3.2
+- id: M6
+  name: Binary address auto-increment enabled
+  encoding: Byte 2 command/options bit [1] = 0
+  source: §4.3
+- id: M7
+  name: Binary address auto-increment disabled
+  encoding: Byte 2 command/options bit [1] = 1
+  source: §4.3, §8
+- id: M8
+  name: Binary ACK enabled
+  encoding: Byte 2 command/options bit [0] = 1 (transmit 0x5A at command completion)
+  source: §4.3, §8
+- id: M9
+  name: Binary ACK disabled
+  encoding: Byte 2 command/options bit [0] = 0 (no ACK byte)
+  source: §4.3
+- id: M10
+  name: Immediate bus grant configuration
+  encoding: int_gnt tied high when arbitration is not needed
+  source: §3.2
+provenance:
+- id: P1
+  source: Specification documents (Inputs tab)
+  may: Behaviour, addresses, modes, phases, reset intent, status meaning, the open items the spec itself lists.
+  must_not: n/a
+- id: P2
+  source: Public protocol standards named in section 6 (General protocol rules)
+  may: Generic textbook protocol rules.
+  must_not: Anything that contradicts the specification.
+- id: P3
+  source: RTL, through pyslang (structure only)
+  may: Module, instance, port and internal signal names; directions; widths; parameter names; which port connects to which.
+  must_not: Assignments, if/case logic, state encodings, arithmetic, reset values, parameter values, timing, comments, simulation
+    or proof results.
+- id: P4
+  source: Mutation data
+  may: Nothing. Held back for scoring.
+  must_not: Everything.
+- id: P5
+  source: Internal reference plan
+  may: Nothing. It holds RTL-derived detail for scoring and triage.
+  must_not: 'Everything: never a spec document, curated fact, prompt or config input.'
+- id: P6
+  source: Extra context (Inputs tab)
+  may: Designer answers and notes; ranks below the specification.
+  must_not: RTL code, proof results or findings from reading the RTL.
+switches:
+- id: rtl_kg_mode
+  value: structure_only
+  note: Graph 2 keeps modules, ports, signals, widths and wiring only.
+- id: rag.enable_rtl
+  value: 'off'
+  note: No RTL chunks in retrieval.
+- id: facts.enabled
+  value: 'off'
+  note: No RTL-derived facts.
+- id: assumptions.enabled
+  value: 'off'
+  note: Assumptions come from the Vplan (section 12, written by Stage 0 call 3 and approved by you), not from AssertionForge's
+    own assumptions step, which reads RTL lines and comments.
+- id: rtl_comments.mode
+  value: 'off'
+  note: Source comments are RTL-side knowledge.
+- id: enable_context_enhancement
+  value: 'off'
+  note: Spec-only design.
+- id: stop_after_graph2 (first run)
+  value: 'on'
+  note: 'Read graph2_report.md before any LLM spend: no RTL values, sensible spec-to-RTL links.'
+rtl_names:
+- module: uart_parser
+  name: clock
+  kind: port
+  direction: input
+  width: '1'
+- module: uart_parser
+  name: reset
+  kind: port
+  direction: input
+  width: '1'
+- module: uart_parser
+  name: rx_data
+  kind: port
+  direction: input
+  width: '7:0'
+- module: uart_parser
+  name: new_rx_data
+  kind: port
+  direction: input
+  width: '1'
+- module: uart_parser
+  name: tx_data
+  kind: port
+  direction: output
+  width: '7:0'
+- module: uart_parser
+  name: new_tx_data
+  kind: port
+  direction: output
+  width: '1'
+- module: uart_parser
+  name: tx_busy
+  kind: port
+  direction: input
+  width: '1'
+- module: uart_parser
+  name: int_address
+  kind: port
+  direction: output
+  width: '15:0'
+- module: uart_parser
+  name: int_wr_data
+  kind: port
+  direction: output
+  width: '7:0'
+- module: uart_parser
+  name: int_write
+  kind: port
+  direction: output
+  width: '1'
+- module: uart_parser
+  name: int_rd_data
+  kind: port
+  direction: input
+  width: '7:0'
+- module: uart_parser
+  name: int_read
+  kind: port
+  direction: output
+  width: '1'
+- module: uart_parser
+  name: int_req
+  kind: port
+  direction: output
+  width: '1'
+- module: uart_parser
+  name: int_gnt
+  kind: port
+  direction: input
+  width: '1'
+- module: uart_parser
+  name: write_req
+  kind: signal
+  direction: ''
+  width: '1'
+- module: uart_parser
+  name: read_req
+  kind: signal
+  direction: ''
+  width: '1'
+- module: uart_parser
+  name: main_sm
+  kind: signal
+  direction: ''
+  width: '3:0'
+- module: uart_parser
+  name: read_op
+  kind: signal
+  direction: ''
+  width: '1'
+- module: uart_parser
+  name: write_op
+  kind: signal
+  direction: ''
+  width: '1'
+- module: uart_parser
+  name: data_in_hex_range
+  kind: signal
+  direction: ''
+  width: '1'
+- module: uart_parser
+  name: data_param
+  kind: signal
+  direction: ''
+  width: '7:0'
+- module: uart_parser
+  name: addr_param
+  kind: signal
+  direction: ''
+  width: '15:0'
+- module: uart_parser
+  name: data_nibble
+  kind: signal
+  direction: ''
+  width: '3:0'
+- module: uart_parser
+  name: read_done
+  kind: signal
+  direction: ''
+  width: '1'
+- module: uart_parser
+  name: read_done_s
+  kind: signal
+  direction: ''
+  width: '1'
+- module: uart_parser
+  name: read_data_s
+  kind: signal
+  direction: ''
+  width: '7:0'
+- module: uart_parser
+  name: tx_nibble
+  kind: signal
+  direction: ''
+  width: '3:0'
+- module: uart_parser
+  name: tx_char
+  kind: signal
+  direction: ''
+  width: '7:0'
+- module: uart_parser
+  name: tx_sm
+  kind: signal
+  direction: ''
+  width: '2:0'
+- module: uart_parser
+  name: s_tx_busy
+  kind: signal
+  direction: ''
+  width: '1'
+- module: uart_parser
+  name: bin_read_op
+  kind: signal
+  direction: ''
+  width: '1'
+- module: uart_parser
+  name: bin_write_op
+  kind: signal
+  direction: ''
+  width: '1'
+- module: uart_parser
+  name: addr_auto_inc
+  kind: signal
+  direction: ''
+  width: '1'
+- module: uart_parser
+  name: send_stat_flag
+  kind: signal
+  direction: ''
+  width: '1'
+- module: uart_parser
+  name: bin_byte_count
+  kind: signal
+  direction: ''
+  width: '7:0'
+- module: uart_parser
+  name: bin_last_byte
+  kind: signal
+  direction: ''
+  width: '1'
+- module: uart_parser
+  name: tx_end_p
+  kind: signal
+  direction: ''
+  width: '1'
+- module: uart_parser
+  name: AW
+  kind: parameter
+  direction: ''
+  width: ''
+instances: []
+spec_terms:
+- id: ST1
+  term: parser TX side / TX response output
+  rtl:
+  - tx_data
+  - new_tx_data
+  - tx_busy
+  confidence: high
+  source: §3.3, §6.3
+- id: ST2
+  term: parser RX side / RX command input
+  rtl:
+  - rx_data
+  - new_rx_data
+  confidence: high
+  source: §3.3, §6.3
+- id: ST3
+  term: internal bus interface / bus control
+  rtl:
+  - int_address
+  - int_wr_data
+  - int_write
+  - int_read
+  - int_req
+  - int_gnt
+  - int_rd_data
+  confidence: high
+  source: §3.1, §6.1, §6.3
+- id: ST4
+  term: tx_busy falling-edge detection
+  rtl:
+  - tx_end_p
+  confidence: high
+  source: §5.3
+- id: ST5
+  term: length counter
+  rtl:
+  - bin_byte_count
+  confidence: medium
+  source: §5.2
+- id: ST6
+  term: internal parameter registers
+  rtl:
+  - addr_param
+  - data_param
+  - bin_byte_count
+  confidence: medium
+  source: §5.2
+- id: ST7
+  term: internal request flags / pending read/write request flags
+  rtl:
+  - read_req
+  - write_req
+  confidence: medium
+  source: §5.2
+- id: ST8
+  term: receive-side parser / parser state
+  rtl:
+  - main_sm
+  confidence: medium
+  source: §4.4, §7
+- id: ST9
+  term: TX state machine
+  rtl:
+  - tx_sm
+  confidence: medium
+  source: §5.3
+- id: ST10
+  term: sampled returned read data
+  rtl:
+  - read_data_s
+  confidence: medium
+  source: §5.3
+- id: ST11
+  term: read marked done internally
+  rtl:
+  - read_done
+  - read_done_s
+  confidence: medium
+  source: §5.3
+- id: ST12
+  term: address auto-increment control
+  rtl:
+  - addr_auto_inc
+  confidence: medium
+  source: §4.3
+- id: ST13
+  term: ACK enable / ACK status byte flag
+  rtl:
+  - send_stat_flag
+  confidence: medium
+  source: §4.3, §5.3
+- id: ST14
+  term: final byte condition in binary transfer
+  rtl:
+  - bin_last_byte
+  confidence: low
+  source: §4.3.1, §4.3.2
+- id: ST15
+  term: text mode read/write operation flags
+  rtl:
+  - read_op
+  - write_op
+  confidence: low
+  source: §4.2
+- id: ST16
+  term: binary mode read/write operation flags
+  rtl:
+  - bin_read_op
+  - bin_write_op
+  confidence: low
+  source: §4.3
+allowed_names:
+- id: clock
+  group: port
+  note: Global core clock input (§3.1, §7).
+- id: reset
+  group: port
+  note: Global asynchronous active-high reset input (§3.1, §7).
+- id: rx_data
+  group: port
+  note: 8-bit UART received byte input (§3.3, §6.3).
+- id: new_rx_data
+  group: port
+  note: 1-bit UART new received byte strobe input (§3.3, §5.1, §6.3).
+- id: tx_data
+  group: port
+  note: 8-bit UART transmit byte output (§3.3, §6.3).
+- id: new_tx_data
+  group: port
+  note: 1-bit UART new transmit byte strobe output (§3.3, §6.3).
+- id: tx_busy
+  group: port
+  note: 1-bit UART transmitter busy status input (§3.3, §5.1, §5.3, §6.3).
+- id: int_address
+  group: port
+  note: 16-bit internal bus address output (§3.1, §6.3).
+- id: int_wr_data
+  group: port
+  note: 8-bit internal bus write data output (§3.1, §6.3).
+- id: int_write
+  group: port
+  note: 1-bit one-cycle bus write strobe output (§3.1, §3.2, §6.3).
+- id: int_rd_data
+  group: port
+  note: 8-bit internal bus read data input (§3.1, §3.2, §6.3).
+- id: int_read
+  group: port
+  note: 1-bit one-cycle bus read strobe output (§3.1, §3.2, §6.3).
+- id: int_req
+  group: port
+  note: 1-bit bus access request output (§3.1, §3.2, §5.2, §6.3).
+- id: int_gnt
+  group: port
+  note: 1-bit bus grant input (§3.1, §3.2, §6.3).
+- id: AW
+  group: parameter
+  note: Address width parameter set to 16 for this verification run.
+- id: addr_param
+  group: internal_signal
+  note: 16-bit internal address parameter register named in §5.2.
+- id: data_param
+  group: internal_signal
+  note: 8-bit internal data parameter register named in §5.2.
+- id: tx_end_p
+  group: internal_signal
+  note: 1-bit tx_busy falling-edge detection wire named in §5.3.
+- id: read_req
+  group: internal_signal
+  note: 1-bit pending read request flag described in §5.2.
+- id: write_req
+  group: internal_signal
+  note: 1-bit pending write request flag described in §5.2.
+- id: bin_byte_count
+  group: internal_signal
+  note: 8-bit length counter described in §5.2.
+- id: main_sm
+  group: internal_signal
+  note: 4-bit receive-side parser state machine described in §4.4.
+- id: tx_sm
+  group: internal_signal
+  note: 3-bit TX state machine described in §5.3.
+- id: read_data_s
+  group: internal_signal
+  note: 8-bit sampled bus read data register described in §5.3.
+- id: read_done
+  group: internal_signal
+  note: 1-bit internal read done flag described in §5.3.
+- id: read_done_s
+  group: internal_signal
+  note: 1-bit internal read done flag described in §5.3.
+- id: addr_auto_inc
+  group: internal_signal
+  note: 1-bit binary address auto-increment control signal.
+- id: send_stat_flag
+  group: internal_signal
+  note: 1-bit binary ACK/status byte enable signal.
+- id: bin_last_byte
+  group: internal_signal
+  note: 1-bit wire indicating final byte in binary transfer.
+- id: read_op
+  group: internal_signal
+  note: 1-bit internal text read operation signal.
+- id: write_op
+  group: internal_signal
+  note: 1-bit internal text write operation signal.
+- id: bin_read_op
+  group: internal_signal
+  note: 1-bit internal binary read operation signal.
+- id: bin_write_op
+  group: internal_signal
+  note: 1-bit internal binary write operation signal.
+- id: s_tx_busy
+  group: internal_signal
+  note: 1-bit internal TX busy tracking signal.
+- id: data_in_hex_range
+  group: internal_signal
+  note: 1-bit internal hex character range signal.
+- id: data_nibble
+  group: internal_signal
+  note: 4-bit internal parsed hex nibble.
+- id: tx_nibble
+  group: internal_signal
+  note: 4-bit internal TX nibble.
+- id: tx_char
+  group: internal_signal
+  note: 8-bit internal TX ASCII hex character.
+- id: IDLE
+  group: state
+  note: name only; numeric code unknown
+- id: whitespace/data/address parsing
+  group: state
+  note: name only; numeric code unknown
+- id: end-of-line wait state
+  group: state
+  note: name only; numeric code unknown
+- id: binary command byte
+  group: state
+  note: name only; numeric code unknown
+- id: binary address bytes
+  group: state
+  note: name only; numeric code unknown
+- id: binary length
+  group: state
+  note: name only; numeric code unknown
+- id: binary data stream
+  group: state
+  note: name only; numeric code unknown
+- id: text mode
+  group: mode
+  note: ASCII-friendly terminal-oriented command protocol (§4.1, §4.2).
+- id: binary mode
+  group: mode
+  note: Compact binary command protocol entered on 0x00 in IDLE (§4.1, §4.3).
+- id: text read command
+  group: command
+  note: Text mode read command starting with R or r (§4.2.1).
+- id: text write command
+  group: command
+  note: Text mode write command starting with W or w (§4.2.2).
+- id: binary NOP
+  group: command
+  note: Binary command with Byte 2 bits [5:4] = 00 (§4.3, §4.3.3).
+- id: binary READ
+  group: command
+  note: Binary command with Byte 2 bits [5:4] = 01 (§4.3, §4.3.1).
+- id: binary WRITE
+  group: command
+  note: Binary command with Byte 2 bits [5:4] = 10 (§4.3, §4.3.2).
+- id: whitespace
+  group: symbol
+  note: Space (0x20) or tab (0x09) (§4.2).
+- id: EOL
+  group: symbol
+  note: 'End-of-line: CR (0x0D) or LF (0x0A) (§4.2).'
+- id: CR
+  group: symbol
+  note: Carriage return 0x0D (§4.2).
+- id: LF
+  group: symbol
+  note: Line feed 0x0A (§4.2).
+- id: ACK
+  group: symbol
+  note: Fixed status byte 0x5A when binary command bit [0] = 1 (§4.1, §4.3, §8).
+facts:
+- id: F1
+  text: The core provides access to an internal 16-bit-address (int_address) and 8-bit-data (int_wr_data, int_rd_data) bus
+    via a byte-level UART interface (rx_data, new_rx_data, tx_data, new_tx_data, tx_busy).
+  signals:
+  - int_address
+  - int_wr_data
+  - int_rd_data
+  - rx_data
+  - new_rx_data
+  - tx_data
+  - new_tx_data
+  - tx_busy
+  source: §1, §3.1, §3.3, §6.3
+  trust: high
+- id: F2
+  text: int_write is a one-cycle bus write strobe and int_read is a one-cycle bus read strobe.
+  signals:
+  - int_write
+  - int_read
+  source: §3.1, §3.2
+  trust: high
+- id: F3
+  text: int_req is the bus access request output, asserted while waiting for bus grant (int_gnt).
+  signals:
+  - int_req
+  - int_gnt
+  source: §3.1, §3.2
+  trust: high
+- id: F4
+  text: The parser raises int_req when a read or write operation is pending; read and write operations are queued via internal
+    request flags, and int_req is the OR of pending read and write request flags.
+  signals:
+  - int_req
+  - read_req
+  - write_req
+  source: §3.2, §5.2
+  trust: high
+- id: F5
+  text: int_req remains asserted until int_gnt is observed; int_gnt must be asserted for each requested transfer, otherwise
+    requests remain pending.
+  signals:
+  - int_req
+  - int_gnt
+  source: §3.2, §8
+  trust: high
+- id: F6
+  text: When int_gnt is asserted for a pending request, the core issues an exact one-cycle strobe on int_write or int_read.
+  signals:
+  - int_gnt
+  - int_write
+  - int_read
+  - int_req
+  source: §3.2, §5.2
+  trust: high
+- id: F7
+  text: int_rd_data is sampled by the core on the cycle following int_read assertion and marked done internally.
+  signals:
+  - int_read
+  - int_rd_data
+  - read_data_s
+  - read_done
+  - read_done_s
+  source: §3.2, §5.3
+  trust: high
+- id: F8
+  text: If arbitration is not needed, int_gnt may be tied high, effectively making bus accesses immediate.
+  signals:
+  - int_gnt
+  - int_req
+  - int_read
+  - int_write
+  source: §3.2
+  trust: high
+- id: F9
+  text: 'Parsed command fields are accumulated into internal parameter registers: addr_param, data_param, and the length counter
+    (bin_byte_count).'
+  signals:
+  - addr_param
+  - data_param
+  - bin_byte_count
+  - rx_data
+  - new_rx_data
+  source: §5.2
+  trust: high
+- id: F10
+  text: 'Address update policy: in text mode, the bus address is taken from the parsed command; in binary mode, the address
+    is initialized from the command and optionally incremented after each granted transfer.'
+  signals:
+  - int_address
+  - addr_param
+  - addr_auto_inc
+  - int_gnt
+  - int_read
+  - int_write
+  source: §5.2
+  trust: high
+- id: F11
+  text: 'The parser supports two command modes: text mode protocol and binary mode protocol.'
+  signals:
+  - rx_data
+  - new_rx_data
+  - main_sm
+  source: §4.1
+  trust: high
+- id: F12
+  text: 'Text mode recognizes two commands: Read command starting with R or r, and Write command starting with W or w.'
+  signals:
+  - rx_data
+  - new_rx_data
+  - main_sm
+  source: §4.2
+  trust: high
+- id: F13
+  text: 'Text mode accepted delimiters and symbols are: whitespace = space (0x20) or tab (0x09); end-of-line = CR (0x0D) or
+    LF (0x0A); hex digits = 0-9, A-F, a-f.'
+  signals:
+  - rx_data
+  - new_rx_data
+  - data_in_hex_range
+  source: §4.2
+  trust: high
+- id: F14
+  text: 'Text Read Command format is: Field 1 = R or r; Field 2 = one or more whitespace characters; Field 3 = hexadecimal
+    address; Field 4 = EOL (CR or LF).'
+  signals:
+  - rx_data
+  - new_rx_data
+  - addr_param
+  - main_sm
+  source: §4.2.1
+  trust: high
+- id: F15
+  text: On EOL reception after valid text read command parse, the core issues one bus read using the parsed address.
+  signals:
+  - rx_data
+  - new_rx_data
+  - int_req
+  - int_gnt
+  - int_read
+  - int_address
+  - addr_param
+  source: §4.2.1, §5.2
+  trust: high
+- id: F16
+  text: Text read response is transmitted as two uppercase hexadecimal ASCII characters (high nibble ASCII, then low nibble
+    ASCII), followed by CR (0x0D) and LF (0x0A).
+  signals:
+  - int_rd_data
+  - tx_data
+  - new_tx_data
+  - tx_busy
+  - tx_sm
+  source: §4.2.1, §5.3
+  trust: high
+- id: F17
+  text: 'Text Write Command format is: Field 1 = W or w; Field 2 = whitespace; Field 3 = hexadecimal data byte; Field 4 =
+    whitespace; Field 5 = hexadecimal address; Field 6 = EOL (CR or LF).'
+  signals:
+  - rx_data
+  - new_rx_data
+  - data_param
+  - addr_param
+  - main_sm
+  source: §4.2.2
+  trust: high
+- id: F18
+  text: On EOL reception after valid text write command parse, the core issues one bus write using parsed data and address,
+    and no text-mode data response is transmitted.
+  signals:
+  - rx_data
+  - new_rx_data
+  - int_req
+  - int_gnt
+  - int_write
+  - int_wr_data
+  - int_address
+  - new_tx_data
+  source: §4.2.2, §5.2
+  trust: high
+- id: F19
+  text: In text mode, if an illegal character or invalid sequence is detected, the parser transitions to an end-of-line wait
+    state and ignores input until CR (0x0D) or LF (0x0A), then returns to IDLE without executing the malformed line.
+  signals:
+  - rx_data
+  - new_rx_data
+  - main_sm
+  - int_req
+  - int_read
+  - int_write
+  source: §4.2.3, §8
+  trust: high
+- id: F20
+  text: Binary commands are distinguished by an initial zero byte (0x00) while the parser is in IDLE.
+  signals:
+  - rx_data
+  - new_rx_data
+  - main_sm
+  source: §4.3, §8
+  trust: high
+- id: F21
+  text: 'Binary command frame consists of: Byte 1 = 0x00 (binary command indicator); Byte 2 = command/options byte; Byte 3
+    = address high byte; Byte 4 = address low byte; Byte 5 = length byte; Following bytes (write commands only) = payload
+    data bytes.'
+  signals:
+  - rx_data
+  - new_rx_data
+  - addr_param
+  - bin_byte_count
+  - data_param
+  - main_sm
+  source: §4.3
+  trust: high
+- id: F22
+  text: 'Binary command byte (Byte 2) bits [5:4] encode command type: 00 = NOP, 01 = READ, 10 = WRITE.'
+  signals:
+  - rx_data
+  - new_rx_data
+  - bin_read_op
+  - bin_write_op
+  source: §4.3
+  trust: high
+- id: F23
+  text: 'Binary command byte (Byte 2) bit [1] encodes address auto-increment control: 0 = auto-increment enabled, 1 = auto-increment
+    disabled; when disabled, repeated transfer bytes target the same address.'
+  signals:
+  - rx_data
+  - new_rx_data
+  - addr_auto_inc
+  - int_address
+  source: §4.3, §8
+  trust: high
+- id: F24
+  text: 'Binary command byte (Byte 2) bit [0] encodes ACK enable: 1 = transmit fixed ACK/status byte 0x5A at command completion,
+    0 = no ACK byte.'
+  signals:
+  - rx_data
+  - new_rx_data
+  - send_stat_flag
+  - tx_data
+  - new_tx_data
+  source: §4.1, §4.3, §5.3, §8
+  trust: high
+- id: F25
+  text: 'Binary length byte semantics: length = 0 represents 256 bytes; otherwise, transfer size is the explicit length value
+    (1..255 bytes).'
+  signals:
+  - rx_data
+  - new_rx_data
+  - bin_byte_count
+  source: §4.3, §8
+  trust: high
+- id: F26
+  text: 'Binary READ: first bus read request is issued after the length byte is received; for multi-byte reads, additional
+    read requests are issued after each transmitted read byte; read data is transmitted as raw binary bytes; if ACK is enabled,
+    0x5A is transmitted after the final data byte.'
+  signals:
+  - rx_data
+  - new_rx_data
+  - int_req
+  - int_gnt
+  - int_read
+  - int_rd_data
+  - int_address
+  - tx_data
+  - new_tx_data
+  - tx_busy
+  - tx_end_p
+  source: §4.3.1, §5.3
+  trust: high
+- id: F27
+  text: 'Binary WRITE: each payload byte generates a bus write request/transaction; if auto-increment is enabled, address
+    increments after each write; if ACK is enabled, 0x5A is transmitted after the final payload byte.'
+  signals:
+  - rx_data
+  - new_rx_data
+  - int_req
+  - int_gnt
+  - int_write
+  - int_wr_data
+  - int_address
+  - addr_auto_inc
+  - tx_data
+  - new_tx_data
+  - send_stat_flag
+  source: §4.3.2, §5.2
+  trust: high
+- id: F28
+  text: 'Binary NOP: no bus transaction is issued; if ACK is enabled, 0x5A is transmitted.'
+  signals:
+  - int_req
+  - int_read
+  - int_write
+  - tx_data
+  - new_tx_data
+  - send_stat_flag
+  source: §4.3.3
+  trust: high
+- id: F29
+  text: TX state machine progression is synchronized to tx_busy falling-edge detection (tx_end_p).
+  signals:
+  - tx_busy
+  - s_tx_busy
+  - tx_end_p
+  - tx_sm
+  - new_tx_data
+  - tx_data
+  source: §5.3
+  trust: high
+- id: F30
+  text: All major logic is synchronous to clock.
+  signals:
+  - clock
+  source: §7
+  trust: high
+- id: F31
+  text: Asynchronous active-high reset initializes parser state, counters, and handshake control outputs.
+  signals:
+  - reset
+  - main_sm
+  - tx_sm
+  - bin_byte_count
+  - int_req
+  - int_read
+  - int_write
+  - new_tx_data
+  source: §3.1, §7
+  trust: medium
+- id: F32
+  text: Parser consumes received bytes from rx_data when new_rx_data is pulsed by the UART receiver.
+  signals:
+  - rx_data
+  - new_rx_data
+  source: §3.3, §4.1, §5.1, §6.4
+  trust: high
+corner_cases:
+- id: CC-1
+  kind: capacity
+  scenario: During a binary WRITE, a payload byte sets the single pending write request flag (write_req, int_req = 1) while
+    int_gnt stays 0, and the next payload byte arrives on rx_data/new_rx_data before the first write is granted.
+  signals:
+  - write_req
+  - int_req
+  - int_gnt
+  - rx_data
+  - new_rx_data
+  - data_param
+  limit: '1 pending write request (structure: write_req, 1 bit; data_param, 8 bits)'
+  spec_says: silent
+  source: §4.3.2, §5.2
+  trust: open
+- id: CC-2
+  kind: range_wrap
+  scenario: A binary READ with auto-increment enabled (bit [1] = 0) starts at address 0xFFFF with length >= 2 (e.g., length
+    = 2), causing the address to increment past its 16-bit maximum after the first granted read.
+  signals:
+  - int_address
+  - addr_param
+  - addr_auto_inc
+  - int_read
+  - int_gnt
+  limit: 'values 0..65535 (0x0000..0xFFFF) (spec: §1, §3.1; structure: int_address, 16 bits; parameter AW = 16)'
+  spec_says: silent
+  source: §1, §3.1, §4.3, §5.2
+  trust: open
+- id: CC-3
+  kind: range_wrap
+  scenario: A binary WRITE with auto-increment enabled (bit [1] = 0) starts at address 0xFFFF with length >= 2 (e.g., length
+    = 2), causing the address to increment past its 16-bit maximum after the first granted write.
+  signals:
+  - int_address
+  - addr_param
+  - addr_auto_inc
+  - int_write
+  - int_gnt
+  limit: 'values 0..65535 (0x0000..0xFFFF) (spec: §1, §3.1; structure: int_address, 16 bits; parameter AW = 16)'
+  spec_says: silent
+  source: §1, §3.1, §4.3.2, §5.2
+  trust: open
+- id: CC-4
+  kind: range_wrap
+  scenario: A 256-byte (length = 0) binary READ or WRITE with auto-increment enabled runs through the full 8-bit length counter
+    range (bin_byte_count) starting at 0x0000, 0xFF00 (ending at 0xFFFF), and 0xFF80 (crossing 0xFFFF).
+  signals:
+  - int_address
+  - addr_param
+  - bin_byte_count
+  - bin_last_byte
+  - int_read
+  - int_write
+  limit: 'address 0..65535 (structure: int_address, 16 bits); byte count 0..255 (structure: bin_byte_count, 8 bits)'
+  spec_says: Address is initialized from command and incremented after each granted transfer for 256 bytes; wrap behavior
+    past 0xFFFF is silent
+  source: §4.3, §5.2, §8
+  trust: open
+- id: CC-5
+  kind: length_extreme
+  scenario: A binary READ command is issued with length = 0 (256 bytes), tested both with ACK disabled (bit [0] = 0) and ACK
+    enabled (bit [0] = 1).
+  signals:
+  - rx_data
+  - new_rx_data
+  - bin_byte_count
+  - bin_last_byte
+  - int_read
+  - tx_data
+  - new_tx_data
+  - send_stat_flag
+  limit: 'length = 0 represents 256 bytes (spec: §4.3, §8; structure: bin_byte_count, 8 bits, values 0..255)'
+  spec_says: length = 0 represents 256 bytes; 256 bus reads are issued and transmitted as raw binary bytes, followed by 0x5A
+    if ACK is enabled
+  source: §4.3, §4.3.1, §8
+  trust: high
+- id: CC-6
+  kind: length_extreme
+  scenario: A binary WRITE command is issued with length = 0 (256 payload bytes), tested both with ACK disabled (bit [0] =
+    0) and ACK enabled (bit [0] = 1).
+  signals:
+  - rx_data
+  - new_rx_data
+  - bin_byte_count
+  - bin_last_byte
+  - int_write
+  - int_wr_data
+  - tx_data
+  - new_tx_data
+  - send_stat_flag
+  limit: 'length = 0 represents 256 bytes (spec: §4.3, §8; structure: bin_byte_count, 8 bits, values 0..255)'
+  spec_says: length = 0 represents 256 bytes; each of the 256 payload bytes generates a write transaction, followed by 0x5A
+    if ACK is enabled
+  source: §4.3, §4.3.2, §8
+  trust: high
+- id: CC-7
+  kind: length_extreme
+  scenario: Binary READ and binary WRITE commands are issued with length = 1 (minimum transfer size) and length = 255 (0xFF,
+    largest non-zero length encoding), with and without ACK.
+  signals:
+  - rx_data
+  - new_rx_data
+  - bin_byte_count
+  - bin_last_byte
+  - int_read
+  - int_write
+  - tx_data
+  - new_tx_data
+  - send_stat_flag
+  limit: 'length = 1 and length = 255 (spec: §4.3; structure: bin_byte_count, 8 bits, values 0..255)'
+  spec_says: For non-zero length, transfer size is the explicit length value (1 byte or 255 bytes), followed by 0x5A if ACK
+    is enabled
+  source: §4.3, §4.3.1, §4.3.2
+  trust: high
+- id: CC-8
+  kind: length_extreme
+  scenario: A text READ or text WRITE command supplies 0 hex digits, 1 hex digit, 4 hex digits, or more than 4 hex digits
+    (e.g., 5 hex digits) for the hexadecimal address field before EOL.
+  signals:
+  - rx_data
+  - new_rx_data
+  - addr_param
+  - int_address
+  - main_sm
+  limit: '16-bit address holds up to 4 hex digits (spec: §1, §3.1; structure: addr_param, 16 bits)'
+  spec_says: silent
+  source: §4.2.1, §4.2.2
+  trust: open
+- id: CC-9
+  kind: length_extreme
+  scenario: A text WRITE command supplies 0 hex digits, 1 hex digit, 2 hex digits, or more than 2 hex digits (e.g., 3 hex
+    digits) for the hexadecimal data byte field.
+  signals:
+  - rx_data
+  - new_rx_data
+  - data_param
+  - int_wr_data
+  - main_sm
+  limit: '8-bit data byte holds up to 2 hex digits (spec: §1, §3.1; structure: data_param, 8 bits)'
+  spec_says: silent
+  source: §4.2.2
+  trust: open
+- id: CC-10
+  kind: length_extreme
+  scenario: Text READ and text WRITE commands contain multiple consecutive space (0x20) and tab (0x09) characters in delimiter
+    fields, or trailing whitespace before CR/LF.
+  signals:
+  - rx_data
+  - new_rx_data
+  - main_sm
+  limit: ''
+  spec_says: Text READ Field 2 accepts one or more whitespace characters; multiplicity in text WRITE Fields 2 and 4 and trailing
+    whitespace before EOL are silent
+  source: §4.2, §4.2.1, §4.2.2
+  trust: open
+- id: CC-11
+  kind: back_to_back
+  scenario: 'Two commands arrive with no idle cycle between them: same kind twice (text write then text write, text read then
+    text read, binary write then binary write, binary read then binary read) and mixed kinds (text command then binary 0x00
+    command, binary command then text command, binary NOP then binary READ/WRITE).'
+  signals:
+  - rx_data
+  - new_rx_data
+  - main_sm
+  - int_req
+  - int_read
+  - int_write
+  - new_tx_data
+  limit: ''
+  spec_says: silent
+  source: §4.2, §4.3
+  trust: open
+- id: CC-12
+  kind: back_to_back
+  scenario: A valid text READ or text WRITE command is terminated by CR (0x0D) immediately followed by LF (0x0A) (CRLF sequence),
+    and then another valid text or binary command is sent.
+  signals:
+  - rx_data
+  - new_rx_data
+  - main_sm
+  - int_req
+  limit: ''
+  spec_says: silent
+  source: §4.2, §4.2.3
+  trust: open
+- id: CC-13
+  kind: while_busy
+  scenario: A text or binary read/write raises int_req while int_gnt remains deasserted for multiple clock cycles before finally
+    asserting.
+  signals:
+  - int_req
+  - int_gnt
+  - int_read
+  - int_write
+  - int_address
+  - int_wr_data
+  limit: ''
+  spec_says: int_req remains asserted until int_gnt is observed; int_gnt must be asserted for each requested transfer, otherwise
+    requests remain pending; when granted, core issues exactly one-cycle strobe on int_write or int_read
+  source: §3.2, §5.2, §8
+  trust: high
+- id: CC-14
+  kind: while_busy
+  scenario: New RX bytes arrive via new_rx_data while tx_sm is still transmitting a 4-byte text read response, a multi-byte
+    binary read response, or a 0x5A ACK byte (tx_busy active).
+  signals:
+  - rx_data
+  - new_rx_data
+  - tx_busy
+  - tx_sm
+  - main_sm
+  - tx_data
+  - new_tx_data
+  limit: ''
+  spec_says: silent
+  source: §4.2.1, §4.3.1, §5.3
+  trust: open
+- id: CC-15
+  kind: while_busy
+  scenario: A new text or binary command begins arriving on rx_data/new_rx_data while a previous text read or text write bus
+    request is still pending (int_req = 1, int_gnt = 0).
+  signals:
+  - rx_data
+  - new_rx_data
+  - int_req
+  - int_gnt
+  - read_req
+  - write_req
+  - addr_param
+  - data_param
+  limit: ''
+  spec_says: silent
+  source: §3.2, §4.2, §5.2
+  trust: open
+- id: CC-16
+  kind: while_busy
+  scenario: tx_busy is already high when the parser finishes a read or ACK-enabled command and needs to transmit the first
+    response or 0x5A ACK byte.
+  signals:
+  - tx_busy
+  - tx_end_p
+  - new_tx_data
+  - tx_data
+  - tx_sm
+  limit: ''
+  spec_says: silent
+  source: §5.3
+  trust: open
+- id: CC-17
+  kind: interleave
+  scenario: During a multi-byte binary READ, UART TX serialization of each read byte alternates with bus read requests/grants
+    for subsequent bytes while unrelated RX bytes arrive concurrently on rx_data/new_rx_data.
+  signals:
+  - int_req
+  - int_gnt
+  - int_read
+  - int_rd_data
+  - tx_data
+  - new_tx_data
+  - tx_busy
+  - tx_end_p
+  - rx_data
+  - new_rx_data
+  limit: ''
+  spec_says: First bus read request is issued after length byte is received and additional read requests are issued after
+    each transmitted read byte; behavior if RX bytes arrive concurrently is silent
+  source: §4.3.1, §5.3
+  trust: open
+- id: CC-18
+  kind: mode_change
+  scenario: 'Consecutive commands switch between modes and binary options: e.g., binary WRITE with auto-increment disabled
+    and ACK enabled, followed by binary READ with auto-increment enabled and ACK disabled, followed by text READ and text
+    WRITE.'
+  signals:
+  - main_sm
+  - addr_auto_inc
+  - send_stat_flag
+  - bin_read_op
+  - bin_write_op
+  - read_op
+  - write_op
+  - int_address
+  - tx_data
+  - new_tx_data
+  limit: ''
+  spec_says: Mode is chosen per command from IDLE, and binary command type, auto-increment, and ACK options are encoded in
+    Byte 2 of each binary command frame
+  source: §4.1, §4.2, §4.3
+  trust: high
+- id: CC-19
+  kind: mode_change
+  scenario: A 0x00 byte is received in the middle of an active text READ or text WRITE command (parser not in IDLE), followed
+    by CR or LF and a valid command.
+  signals:
+  - rx_data
+  - new_rx_data
+  - main_sm
+  - int_req
+  - int_read
+  - int_write
+  limit: ''
+  spec_says: Binary commands must begin with 0x00 while parser is idle; in text mode an illegal character transitions the
+    parser to end-of-line wait state and ignores input until CR or LF, then returns to idle
+  source: §4.2.3, §4.3, §8
+  trust: high
+- id: CC-20
+  kind: reset_mid_operation
+  scenario: Asynchronous active-high reset is asserted mid-text command parse, mid-binary frame/payload reception, while int_req
+    is waiting for int_gnt, on the cycle int_read is asserted before int_rd_data is sampled, and mid-TX response/ACK transmission;
+    reset is then released and normal text and binary commands are executed.
+  signals:
+  - reset
+  - main_sm
+  - tx_sm
+  - int_req
+  - int_read
+  - int_write
+  - new_tx_data
+  - bin_byte_count
+  - read_req
+  - write_req
+  limit: ''
+  spec_says: Asynchronous active-high reset initializes parser state, counters, and handshake control outputs (exact reset
+    values are silent)
+  source: §3.1, §7
+  trust: medium
+- id: CC-21
+  kind: same_cycle
+  scenario: int_gnt is already asserted (e.g., tied high per §3.2) on the exact clock cycle a bus read or write request is
+    generated by EOL (text mode), length byte (binary READ), or payload byte (binary WRITE).
+  signals:
+  - int_gnt
+  - int_req
+  - int_read
+  - int_write
+  - new_rx_data
+  - read_req
+  - write_req
+  limit: ''
+  spec_says: int_gnt may be tied high making accesses immediate and issuing a one-cycle int_read/int_write strobe; exact cycle
+    alignment between int_req and int_read/int_write when int_gnt is already high is silent
+  source: §3.2, §5.2
+  trust: open
+- id: CC-22
+  kind: same_cycle
+  scenario: int_gnt asserts on the exact same clock cycle as new_rx_data delivering the next binary WRITE payload byte, or
+    on the exact same cycle as tx_end_p (tx_busy falling edge) during a binary READ.
+  signals:
+  - int_gnt
+  - new_rx_data
+  - tx_busy
+  - tx_end_p
+  - int_write
+  - int_read
+  - int_req
+  limit: ''
+  spec_says: silent
+  source: §3.2, §4.3.1, §4.3.2, §5.3
+  trust: open
+- id: CC-23
+  kind: same_cycle
+  scenario: In a binary WRITE with ACK enabled (bit [0] = 1), the final payload byte is received while int_gnt is low (bus
+    write stalled), testing whether 0x5A ACK transmission starts upon payload reception or only after the final bus write
+    is granted.
+  signals:
+  - rx_data
+  - new_rx_data
+  - int_req
+  - int_gnt
+  - int_write
+  - tx_data
+  - new_tx_data
+  - send_stat_flag
+  - bin_last_byte
+  limit: ''
+  spec_says: ACK transmits 0x5A at command completion / after the final payload byte; ordering relative to final int_gnt is
+    silent
+  source: §4.3, §4.3.2
+  trust: open
+- id: CC-24
+  kind: error_recovery
+  scenario: An illegal character or invalid syntax occurs in text mode (in IDLE, in whitespace field, in data field, or in
+    address field), followed by extra garbage characters, then CR (0x0D) or LF (0x0A), and immediately followed by a valid
+    text READ, text WRITE, or binary command.
+  signals:
+  - rx_data
+  - new_rx_data
+  - main_sm
+  - int_req
+  - int_read
+  - int_write
+  - new_tx_data
+  limit: ''
+  spec_says: If an illegal character or invalid sequence is detected, parser transitions to an end-of-line wait state and
+    ignores input until CR or LF, then returns to idle
+  source: §4.2.3, §8
+  trust: high
+- id: CC-25
+  kind: error_recovery
+  scenario: A binary command frame is received with undefined command type bits [5:4] = 11 in Byte 2, followed by subsequent
+    normal commands.
+  signals:
+  - rx_data
+  - new_rx_data
+  - main_sm
+  - int_req
+  - int_read
+  - int_write
+  - new_tx_data
+  limit: '2-bit command type field bits [5:4] encodes 4 values (spec: §4.3)'
+  spec_says: silent
+  source: §4.3
+  trust: open
+- id: CC-26
+  kind: other
+  scenario: int_gnt is asserted spuriously while int_req is low (no pending read or write operation).
+  signals:
+  - int_gnt
+  - int_req
+  - int_read
+  - int_write
+  limit: ''
+  spec_says: When int_gnt is asserted, a pending request converts to one-cycle int_read or int_write pulse; spurious int_gnt
+    with no pending request is not explicitly stated beyond requiring a pending request
+  source: §3.2, §5.2
+  trust: medium
+- id: CC-27
+  kind: other
+  scenario: A binary NOP (bits [5:4] = 00) is sent with non-zero address bytes and non-zero length byte, both with ACK enabled
+    and ACK disabled, verifying no bus transaction occurs and checking whether Bytes 3..5 are consumed before returning to
+    IDLE and sending 0x5A.
+  signals:
+  - rx_data
+  - new_rx_data
+  - main_sm
+  - int_req
+  - int_read
+  - int_write
+  - tx_data
+  - new_tx_data
+  - send_stat_flag
+  limit: ''
+  spec_says: Binary command frame lists 5 header bytes; Binary NOP issues no bus transaction and transmits 0x5A if ACK is
+    enabled (whether NOP waits for Bytes 3..5 is silent)
+  source: §4.3, §4.3.3
+  trust: open
+- id: CC-28
+  kind: other
+  scenario: A binary NOP, READ, or WRITE command has unused/reserved command byte bits [7:6] or [3:2] set to non-zero values.
+  signals:
+  - rx_data
+  - new_rx_data
+  - main_sm
+  - bin_read_op
+  - bin_write_op
+  - addr_auto_inc
+  - send_stat_flag
+  limit: '8-bit command byte (spec: §4.3; structure: rx_data, 8 bits)'
+  spec_says: silent
+  source: §4.3
+  trust: open
+- id: CC-29
+  kind: other
+  scenario: A multi-byte binary READ or binary WRITE (length = 2..255 and length = 0 for 256 bytes) is executed with auto-increment
+    disabled (bit [1] = 1).
+  signals:
+  - int_address
+  - addr_param
+  - addr_auto_inc
+  - int_read
+  - int_write
+  - int_gnt
+  limit: 'up to 256 transfers (spec: §4.3, §8; structure: bin_byte_count, 8 bits)'
+  spec_says: For auto-increment-disabled binary mode (bit [1] = 1), repeated transfer bytes target the same address
+  source: §4.3, §8
+  trust: high
+- id: CC-30
+  kind: other
+  scenario: Text READ returns data covering all hex nibble boundaries (0x0, 0x9, 0xA, 0xF, e.g., int_rd_data = 0x09, 0x9A,
+    0xAF, 0x00, 0xFF) to check uppercase ASCII hex conversion and CR/LF termination.
+  signals:
+  - int_rd_data
+  - tx_nibble
+  - tx_char
+  - tx_data
+  - new_tx_data
+  limit: '16 nibble values 0x0..0xF (structure: tx_nibble, 4 bits); 256 byte values 0x00..0xFF (structure: int_rd_data, 8
+    bits)'
+  spec_says: Read response is transmitted as two uppercase hexadecimal ASCII characters (high nibble ASCII, low nibble ASCII),
+    followed by CR (0x0D) and LF (0x0A)
+  source: §4.2.1, §5.3
+  trust: high
+- id: CC-31
+  kind: other
+  scenario: Text READ and WRITE commands exercise both upper and lower case command letters (R, r, W, w), mixed-case hex digits
+    (0-9, A-F, a-f), and immediately adjacent non-hex ASCII codes (0x2F, 0x3A, 0x40, 0x47, 0x60, 0x67).
+  signals:
+  - rx_data
+  - new_rx_data
+  - data_in_hex_range
+  - data_nibble
+  - addr_param
+  - data_param
+  - main_sm
+  limit: ''
+  spec_says: Accepted hex digits are 0-9, A-F, a-f and command letters R/r/W/w; illegal characters transition to end-of-line
+    wait state until CR or LF
+  source: §4.2, §4.2.3
+  trust: high
+graph1_entities:
+- id: INTERFACE
+  examples: internal bus interface (int_address, int_wr_data, int_write, int_rd_data, int_read, int_req, int_gnt), parser
+    RX side (rx_data, new_rx_data), parser TX side (tx_data, new_tx_data, tx_busy)
+  relationships: contains, handshakes_with, drives, samples
+- id: SIGNAL
+  examples: clock, reset, int_req, int_gnt, int_read, int_write, int_rd_data, int_address, int_wr_data, rx_data, new_rx_data,
+    tx_data, new_tx_data, tx_busy, tx_end_p
+  relationships: asserted_when, deasserted_when, sampled_on, derived_from, triggers, gated_by
+- id: REGISTER
+  examples: addr_param, data_param, length counter (bin_byte_count), internal request flags (read_req, write_req)
+  relationships: accumulates, initialized_from, incremented_after, drives, initialized_by
+- id: MODE
+  examples: text mode, binary mode, auto-increment enabled, auto-increment disabled, ACK enabled, ACK disabled
+  relationships: entered_on, encoded_by, controls, applies_to
+- id: COMMAND
+  examples: text read command (R/r), text write command (W/w), binary NOP (00), binary READ (01), binary WRITE (10)
+  relationships: encoded_by, consists_of, issues, produces_response, updates
+- id: STATE
+  examples: IDLE, whitespace/data/address parsing, end-of-line wait state, binary command byte, binary address bytes, binary
+    length, binary data stream, TX state machine
+  relationships: transitions_to, ignores_until, returns_to, synchronized_to
+- id: OPERATION
+  examples: bus read transaction, bus write transaction, TX response formatting, ACK transmission (0x5A), address auto-increment,
+    asynchronous reset
+  relationships: triggered_by, requires, followed_by, outputs, modifies
+- id: SYMBOL
+  examples: whitespace (0x20, 0x09), EOL (CR 0x0D, LF 0x0A), hex digits (0-9, A-F, a-f), binary command indicator (0x00),
+    ACK byte (0x5A)
+  relationships: delimits, terminates, starts, represents
+merges:
+- id: int_req
+  aliases:
+  - bus access request
+  - bus request
+- id: int_gnt
+  aliases:
+  - bus grant
+  - grant
+- id: EOL
+  aliases:
+  - end-of-line
+  - CR or LF
+  - CR (0x0D) or LF (0x0A)
+  - CR/LF
+- id: ACK
+  aliases:
+  - ACK/status byte
+  - ACK byte
+  - '0x5A'
+- id: end-of-line wait state
+  aliases:
+  - EOL recovery
+- id: text mode
+  aliases:
+  - Text mode protocol
+  - text-mode
+- id: binary mode
+  aliases:
+  - Binary mode protocol
+  - binary-mode
+- id: tx_end_p
+  aliases:
+  - tx_busy falling-edge detection
+- id: length counter
+  aliases:
+  - bin_byte_count
+- id: pending read/write request flags
+  aliases:
+  - internal request flags
+- id: parser RX side
+  aliases:
+  - RX command input
+  - RX path
+- id: parser TX side
+  aliases:
+  - TX response output
+  - TX path
+- id: internal bus interface
+  aliases:
+  - Bus interface
+  - Bus control
+  - internal 16-bit-address/8-bit-data bus
+protocol_rules:
+- id: ASCII1
+  protocol: US-ASCII (ANSI X3.4)
+  rule: Hexadecimal digits are encoded as '0'..'9' = 0x30..0x39, 'A'..'F' = 0x41..0x46, 'a'..'f' = 0x61..0x66; text command
+    letters are 'R' = 0x52, 'r' = 0x72, 'W' = 0x57, 'w' = 0x77.
+  status: applies
+  source: US-ASCII (ANSI X3.4); §4.2, §4.2.1
+- id: ASCII2
+  protocol: US-ASCII (ANSI X3.4)
+  rule: Whitespace and line-ending control characters are encoded as space = 0x20, horizontal tab = 0x09, LF = 0x0A, CR =
+    0x0D.
+  status: applies
+  source: US-ASCII (ANSI X3.4); §4.2, §4.2.1
+- id: ASCII3
+  protocol: US-ASCII (ANSI X3.4)
+  rule: Text read responses transmit uppercase hexadecimal ASCII characters ('0'..'9' = 0x30..0x39, 'A'..'F' = 0x41..0x46)
+    for high nibble then low nibble, followed by CR (0x0D) and LF (0x0A).
+  status: applies
+  source: US-ASCII (ANSI X3.4); §4.2.1, §5.3
+style_rules:
+- id: R1
+  rule: 'Base every plan on a spec statement or a protocol rule from section 6 that the spec does not contradict; end with
+    "Source: spec <section>" (or the protocol name).'
+- id: R2
+  rule: Use mode encodings exactly as the spec gives them (section 1c).
+- id: R3
+  rule: 'Where the spec is silent or hedged, do not fill the gap: check only what the spec says and tag the plan [open] with
+    "Open: <question>".'
+- id: R4
+  rule: Refer to phases by name. Never write a state code, reset value, exact equation or cycle count the spec does not give.
+    Relative durations are fine ("the same number of clock cycles", "longer when the divisor is larger").
+- id: R5
+  rule: 'Every [property] states its trigger, its expected result and its timing: same cycle, from the next clock edge, an
+    order of events, or a relative duration.'
+- id: R6
+  rule: Write a [cover] for each scenario the properties rely on.
+- id: R7
+  rule: No [assumption] plans; state input rules as preconditions inside the plan.
+- id: R8
+  rule: Checks run on the design clock and are disabled while reset is active (section 1b). No plans about X values.
+- id: R9
+  rule: 'Line forms: "Plan: [property] in <module>, that … Signals: … Source: … Check: <ID>", "Plan: [cover] …", "Plan: [property][open]
+    … Open: … Signals: … Source: …".'
+targets:
+- id: int_req
+  where: uart_parser
+  batch: '1'
+  reason: Top-level bus access request output; core handshake signal asserted for every pending read/write until int_gnt.
+  source: §3.1, §3.2, §5.2, §6.3
+- id: int_read
+  where: uart_parser
+  batch: '1'
+  reason: Top-level one-cycle bus read strobe output; drives read transactions and read data sampling timing.
+  source: §3.1, §3.2, §5.2, §6.3
+- id: int_write
+  where: uart_parser
+  batch: '1'
+  reason: Top-level one-cycle bus write strobe output; drives text and binary write transactions.
+  source: §3.1, §3.2, §5.2, §6.3
+- id: int_address
+  where: uart_parser
+  batch: '1'
+  reason: Top-level 16-bit bus address output; verifies parsed text/binary address, auto-increment, fixed-address mode, and
+    0xFFFF boundary.
+  source: §3.1, §4.3, §5.2, §6.3
+- id: int_wr_data
+  where: uart_parser
+  batch: '1'
+  reason: Top-level 8-bit bus write data output; verifies text hex write data and binary payload integrity.
+  source: §3.1, §4.2.2, §4.3.2, §6.3
+- id: tx_data
+  where: uart_parser
+  batch: '1'
+  reason: Top-level 8-bit UART TX byte output; verifies text uppercase hex+CRLF formatting, binary raw read bytes, and 0x5A
+    ACK.
+  source: §3.3, §4.2.1, §4.3, §5.3, §6.3
+- id: new_tx_data
+  where: uart_parser
+  batch: '1'
+  reason: Top-level UART TX new byte strobe output; verifies TX byte sequencing, count, and absence of spurious transmissions.
+  source: §3.3, §4.2.2, §4.3, §5.3, §6.3
+- id: read_req
+  where: uart_parser
+  batch: '2'
+  reason: Internal pending read request flag described in §5.2; ORed with write_req to drive int_req.
+  source: §5.2
+- id: write_req
+  where: uart_parser
+  batch: '2'
+  reason: Internal pending write request flag described in §5.2; holds single pending write capacity and ORs into int_req.
+  source: §5.2
+- id: addr_param
+  where: uart_parser
+  batch: '2'
+  reason: 16-bit internal address parameter register named in §5.2; accumulates text/binary address and auto-increments in
+    binary mode.
+  source: §5.2
+- id: data_param
+  where: uart_parser
+  batch: '2'
+  reason: 8-bit internal data parameter register named in §5.2; accumulates text hex write data and binary payload bytes.
+  source: §5.2
+- id: read_data_s
+  where: uart_parser
+  batch: '2'
+  reason: 8-bit sampled bus read data register described in §5.3; captures int_rd_data on the cycle after int_read.
+  source: §3.2, §5.3
+- id: read_done
+  where: uart_parser
+  batch: '2'
+  reason: Internal read completion flag described in §5.3; links bus read sampling to TX formatting.
+  source: §5.3
+- id: tx_end_p
+  where: uart_parser
+  batch: '2'
+  reason: tx_busy falling-edge detection pulse named in §5.3; synchronizes multi-byte TX state progression and binary read
+    pacing.
+  source: §5.3
+- id: addr_auto_inc
+  where: uart_parser
+  batch: '2'
+  reason: Binary address auto-increment control signal derived from Byte 2 bit [1]; governs per-transfer address updates.
+  source: §4.3, §5.2, §8
+- id: send_stat_flag
+  where: uart_parser
+  batch: '2'
+  reason: Binary ACK/status byte enable signal derived from Byte 2 bit [0]; governs 0x5A ACK generation at command completion.
+  source: §4.3, §5.3, §8
+- id: bin_last_byte
+  where: uart_parser
+  batch: '2'
+  reason: Final-byte indicator for binary READ/WRITE transfers; critical for 1, 255, and 256 (length=0) boundary verification.
+  source: §4.3.1, §4.3.2, §8
+- id: data_in_hex_range
+  where: uart_parser
+  batch: '2'
+  reason: ASCII hexadecimal range detector; verifies valid 0-9/A-F/a-f acceptance and adjacent non-hex rejection.
+  source: §4.2, §4.2.3
+- id: main_sm
+  where: uart_parser
+  batch: '3'
+  reason: 4-bit receive-side command parser state register; tracks IDLE, text mode parsing, EOL error recovery, and binary
+    mode frame states.
+  source: §4.4, §7
+- id: tx_sm
+  where: uart_parser
+  batch: '3'
+  reason: 3-bit TX response and ACK sequencing state register; controls text hex+CRLF, raw binary read, and 0x5A ACK states.
+  source: §5.3, §7
+- id: bin_byte_count
+  where: uart_parser
+  batch: '3'
+  reason: 8-bit binary length counter described in §5.2; verifies 1..255 and length=0 (256-byte) transfer count limits and
+    wrap.
+  source: §4.3, §5.2, §7, §8
+checks:
+- id: V-RST-1
+  group: Reset
+  check: When asynchronous active-high reset is asserted, uart_parser initializes parser state (main_sm, tx_sm), the binary
+    length counter (bin_byte_count), and handshake control outputs (int_req, int_read, int_write, new_tx_data) without waiting
+    for a clock edge.
+  signals:
+  - reset
+  - main_sm
+  - tx_sm
+  - bin_byte_count
+  - int_req
+  - int_read
+  - int_write
+  - new_tx_data
+  source: §3.1, §7
+  trust: medium
+- id: V-RST-2
+  group: Reset
+  check: 'Open: exact asynchronous reset values for all top-level outputs (int_req, int_read, int_write, int_address, int_wr_data,
+    new_tx_data, tx_data) and internal registers/state machines (main_sm, tx_sm, addr_param, data_param, bin_byte_count, read_req,
+    write_req) must be decided.'
+  signals:
+  - reset
+  - int_req
+  - int_read
+  - int_write
+  - int_address
+  - int_wr_data
+  - new_tx_data
+  - tx_data
+  - main_sm
+  - tx_sm
+  - addr_param
+  - data_param
+  - bin_byte_count
+  - read_req
+  - write_req
+  source: §3.1, §7
+  trust: open
+- id: V-RST-3
+  group: Reset
+  check: 'Open: active clock edge (rising edge or falling edge of clock) on which all synchronous logic in uart_parser updates
+    must be confirmed.'
+  signals:
+  - clock
+  - main_sm
+  - tx_sm
+  - int_req
+  - int_read
+  - int_write
+  - new_tx_data
+  source: §3.1, §7
+  trust: open
+- id: V-BUS-1
+  group: Bus Interface
+  check: While reset is deasserted, int_req is asserted if and only if at least one of the pending internal request flags
+    (read_req or write_req) is asserted.
+  signals:
+  - int_req
+  - read_req
+  - write_req
+  source: §3.2, §5.2
+  trust: high
+- id: V-BUS-2
+  group: Bus Interface
+  check: Once int_req is asserted for a pending read or write operation, int_req remains continuously asserted until int_gnt
+    is observed asserted.
+  signals:
+  - int_req
+  - int_gnt
+  source: §3.1, §3.2, §8
+  trust: high
+- id: V-BUS-3
+  group: Bus Interface
+  check: When int_gnt is observed asserted for a pending read request (read_req), uart_parser issues an exact one-cycle pulse
+    on int_read and does not assert int_write for that read request.
+  signals:
+  - int_gnt
+  - read_req
+  - int_req
+  - int_read
+  - int_write
+  source: §3.1, §3.2, §5.2
+  trust: high
+- id: V-BUS-4
+  group: Bus Interface
+  check: When int_gnt is observed asserted for a pending write request (write_req), uart_parser issues an exact one-cycle
+    pulse on int_write and does not assert int_read for that write request.
+  signals:
+  - int_gnt
+  - write_req
+  - int_req
+  - int_write
+  - int_read
+  source: §3.1, §3.2, §5.2
+  trust: high
+- id: V-BUS-5
+  group: Bus Interface
+  check: int_read and int_write are never both asserted in the same clock cycle, and a single granted transfer never holds
+    int_read or int_write asserted for more than one clock cycle.
+  signals:
+  - int_read
+  - int_write
+  - int_gnt
+  source: §3.1, §3.2
+  trust: high
+- id: V-BUS-6
+  group: Bus Interface
+  check: Neither int_read nor int_write is ever asserted unless int_gnt has been asserted for a pending read or write request.
+  signals:
+  - int_read
+  - int_write
+  - int_gnt
+  - int_req
+  - read_req
+  - write_req
+  source: §3.2, §5.2, §8
+  trust: high
+- id: V-BUS-7
+  group: Bus Interface
+  check: On the clock cycle immediately following int_read assertion, uart_parser samples int_rd_data into internal read data
+    storage (read_data_s) and marks the read done internally (read_done, read_done_s).
+  signals:
+  - int_read
+  - int_rd_data
+  - read_data_s
+  - read_done
+  - read_done_s
+  source: §3.2, §5.3
+  trust: high
+- id: V-BUS-8
+  group: Bus Interface
+  check: When int_gnt is tied high continuously, every pending read or write request is granted without waiting and produces
+    an exact one-cycle int_read or int_write strobe with the requested address and write data.
+  signals:
+  - int_gnt
+  - int_req
+  - int_read
+  - int_write
+  - int_address
+  - int_wr_data
+  source: §3.2
+  trust: high
+- id: V-BUS-9
+  group: Bus Interface
+  check: 'Open: whether int_address and, for write transactions, int_wr_data must remain stable throughout the entire interval
+    int_req is asserted until the corresponding int_read or int_write strobe completes must be decided.'
+  signals:
+  - int_req
+  - int_gnt
+  - int_read
+  - int_write
+  - int_address
+  - int_wr_data
+  source: §3.1, §3.2, §5.2
+  trust: open
+- id: V-TXT-1
+  group: Text Mode
+  check: uart_parser consumes rx_data only when new_rx_data is asserted; while new_rx_data is deasserted, rx_data values do
+    not advance main_sm or alter addr_param, data_param, or bin_byte_count.
+  signals:
+  - rx_data
+  - new_rx_data
+  - main_sm
+  - addr_param
+  - data_param
+  - bin_byte_count
+  source: §3.3, §4.1, §5.1, §5.2, §6.4
+  trust: high
+- id: V-TXT-2
+  group: Text Mode
+  check: 'Open: whether new_rx_data is guaranteed to be a single-cycle pulse per received byte or requires rising-edge detection
+    inside uart_parser must be decided.'
+  signals:
+  - new_rx_data
+  - rx_data
+  - main_sm
+  source: §3.3, §5.1, §6.4
+  trust: open
+- id: V-TXT-3
+  group: Text Mode
+  check: While main_sm is in IDLE, receiving R (0x52) or r (0x72) on rx_data with new_rx_data selects text mode and enters
+    text read command parsing.
+  signals:
+  - rx_data
+  - new_rx_data
+  - main_sm
+  - read_op
+  source: §4.1, §4.2, §4.2.1; US-ASCII (ANSI X3.4)
+  trust: high
+- id: V-TXT-4
+  group: Text Mode
+  check: While main_sm is in IDLE, receiving W (0x57) or w (0x77) on rx_data with new_rx_data selects text mode and enters
+    text write command parsing.
+  signals:
+  - rx_data
+  - new_rx_data
+  - main_sm
+  - write_op
+  source: §4.1, §4.2, §4.2.2; US-ASCII (ANSI X3.4)
+  trust: high
+- id: V-TXT-5
+  group: Text Mode
+  check: In text mode, space (0x20) and tab (0x09) are recognized as whitespace delimiters, CR (0x0D) and LF (0x0A) are recognized
+    as EOL, and ASCII 0-9 (0x30..0x39), A-F (0x41..0x46), and a-f (0x61..0x66) are recognized as valid hex digits via data_in_hex_range
+    and decoded into data_nibble.
+  signals:
+  - rx_data
+  - new_rx_data
+  - data_in_hex_range
+  - data_nibble
+  - main_sm
+  source: §4.2; US-ASCII (ANSI X3.4)
+  trust: high
+- id: V-TXT-6
+  group: Text Mode
+  check: Upon receiving EOL (CR 0x0D or LF 0x0A) after a valid text read command (R or r, one or more whitespace characters,
+    and a valid hexadecimal address accumulated into addr_param), uart_parser raises a single read request (read_req, int_req)
+    and upon int_gnt issues exactly one int_read strobe with int_address equal to the parsed address.
+  signals:
+  - rx_data
+  - new_rx_data
+  - addr_param
+  - main_sm
+  - read_req
+  - int_req
+  - int_gnt
+  - int_read
+  - int_address
+  source: §4.2.1, §5.2
+  trust: high
+- id: V-TXT-7
+  group: Text Mode
+  check: 'After a text read command samples int_rd_data, uart_parser transmits on tx_data with new_tx_data exactly four bytes
+    in order: uppercase ASCII hex character for int_rd_data[7:4], uppercase ASCII hex character for int_rd_data[3:0], CR (0x0D),
+    and LF (0x0A).'
+  signals:
+  - int_rd_data
+  - read_data_s
+  - tx_data
+  - new_tx_data
+  - tx_busy
+  - tx_sm
+  source: §4.2.1, §5.3; US-ASCII (ANSI X3.4)
+  trust: high
+- id: V-TXT-8
+  group: Text Mode
+  check: Upon receiving EOL (CR 0x0D or LF 0x0A) after a valid text write command (W or w, whitespace, a valid hexadecimal
+    data byte accumulated into data_param, whitespace, and a valid hexadecimal address accumulated into addr_param), uart_parser
+    raises a single write request (write_req, int_req) and upon int_gnt issues exactly one int_write strobe with int_address
+    equal to the parsed address and int_wr_data equal to the parsed data byte.
+  signals:
+  - rx_data
+  - new_rx_data
+  - data_param
+  - addr_param
+  - main_sm
+  - write_req
+  - int_req
+  - int_gnt
+  - int_write
+  - int_address
+  - int_wr_data
+  source: §4.2.2, §5.2
+  trust: high
+- id: V-TXT-9
+  group: Text Mode
+  check: A valid text write command never produces a UART TX response (new_tx_data remains deasserted for the write command).
+  signals:
+  - rx_data
+  - new_rx_data
+  - main_sm
+  - int_write
+  - new_tx_data
+  source: §4.2.2
+  trust: high
+- id: V-TXT-10
+  group: Text Mode
+  check: In text mode, whenever an illegal character or invalid field sequence is received, main_sm transitions to the end-of-line
+    wait state, ignores all subsequent RX bytes until CR (0x0D) or LF (0x0A) is received, issues no bus request (int_req,
+    int_read, int_write) and no TX byte (new_tx_data) for the malformed line, and returns to IDLE upon CR or LF.
+  signals:
+  - rx_data
+  - new_rx_data
+  - main_sm
+  - int_req
+  - int_read
+  - int_write
+  - new_tx_data
+  source: §4.2.3, §8
+  trust: high
+- id: V-TXT-11
+  group: Text Mode
+  check: 'Open: complete state definitions and transition conditions for main_sm and tx_sm (referencing the missing §4.4 parser
+    state diagram) must be provided.'
+  signals:
+  - main_sm
+  - tx_sm
+  source: §4.4, §5.3
+  trust: open
+- id: V-BIN-1
+  group: Binary Mode
+  check: While main_sm is in IDLE, receiving 0x00 on rx_data with new_rx_data enters binary mode and parses Byte 2 (command/options),
+    Byte 3 (address high byte), Byte 4 (address low byte), and Byte 5 (length byte), storing the 16-bit address in addr_param
+    and the length in bin_byte_count.
+  signals:
+  - rx_data
+  - new_rx_data
+  - main_sm
+  - addr_param
+  - bin_byte_count
+  source: §4.1, §4.3, §5.2, §8
+  trust: high
+- id: V-BIN-2
+  group: Binary Mode
+  check: In binary mode Byte 2, bits [5:4] select NOP (00), READ (01, bin_read_op), or WRITE (10, bin_write_op), bit [1] selects
+    address auto-increment enabled (0) or disabled (1) via addr_auto_inc, and bit [0] selects ACK 0x5A enabled (1) or disabled
+    (0) via send_stat_flag.
+  signals:
+  - rx_data
+  - new_rx_data
+  - main_sm
+  - bin_read_op
+  - bin_write_op
+  - addr_auto_inc
+  - send_stat_flag
+  source: §4.3, §8
+  trust: high
+- id: V-BIN-3
+  group: Binary Mode
+  check: In binary READ and binary WRITE commands, a length byte (Byte 5) of 0 selects a 256-byte transfer, and any non-zero
+    length byte L in 1..255 selects a transfer of exactly L bytes tracked by bin_byte_count.
+  signals:
+  - rx_data
+  - new_rx_data
+  - bin_byte_count
+  - bin_last_byte
+  - int_read
+  - int_write
+  source: §4.3, §5.2, §8
+  trust: high
+- id: V-BIN-4
+  group: Binary Mode
+  check: In a binary READ command, uart_parser issues the first bus read request (read_req, int_req) after receiving Byte
+    5 (length) at the parsed 16-bit address, and for multi-byte reads issues each subsequent bus read request only after the
+    previous read byte has been transmitted over UART TX.
+  signals:
+  - rx_data
+  - new_rx_data
+  - read_req
+  - int_req
+  - int_gnt
+  - int_read
+  - int_address
+  - new_tx_data
+  - tx_busy
+  - tx_end_p
+  source: §4.3.1, §5.2, §5.3
+  trust: high
+- id: V-BIN-5
+  group: Binary Mode
+  check: In a binary READ command, every sampled int_rd_data byte is transmitted unchanged as a raw binary byte on tx_data
+    with new_tx_data in read order; if Byte 2 bit [0] = 1 (send_stat_flag enabled), exactly one 0x5A byte is transmitted after
+    the final read data byte, and if Byte 2 bit [0] = 0, no 0x5A byte is transmitted.
+  signals:
+  - int_rd_data
+  - read_data_s
+  - tx_data
+  - new_tx_data
+  - send_stat_flag
+  - bin_last_byte
+  source: §4.3, §4.3.1, §5.3, §8
+  trust: high
+- id: V-BIN-6
+  group: Binary Mode
+  check: In a binary WRITE command, each received payload byte following Byte 5 generates a bus write request (write_req,
+    int_req) and upon int_gnt a one-cycle int_write strobe with int_wr_data equal to that payload byte in arrival order; if
+    Byte 2 bit [0] = 1 (send_stat_flag enabled), exactly one 0x5A byte is transmitted after the final payload byte, and if
+    Byte 2 bit [0] = 0, no TX byte is transmitted.
+  signals:
+  - rx_data
+  - new_rx_data
+  - data_param
+  - write_req
+  - int_req
+  - int_gnt
+  - int_write
+  - int_wr_data
+  - tx_data
+  - new_tx_data
+  - send_stat_flag
+  source: §4.3, §4.3.2, §5.2, §8
+  trust: high
+- id: V-BIN-7
+  group: Binary Mode
+  check: In a multi-byte binary READ or binary WRITE with auto-increment enabled (Byte 2 bit [1] = 0), int_address starts
+    at the parsed 16-bit address {Byte 3, Byte 4} and increments by 1 after each granted transfer while within 0x0000..0xFFFF.
+  signals:
+  - int_address
+  - addr_param
+  - addr_auto_inc
+  - int_gnt
+  - int_read
+  - int_write
+  source: §4.3, §4.3.2, §5.2
+  trust: high
+- id: V-BIN-8
+  group: Binary Mode
+  check: In a multi-byte binary READ or binary WRITE with auto-increment disabled (Byte 2 bit [1] = 1), int_address remains
+    equal to the parsed 16-bit address {Byte 3, Byte 4} on every granted transfer of the command.
+  signals:
+  - int_address
+  - addr_param
+  - addr_auto_inc
+  - int_gnt
+  - int_read
+  - int_write
+  source: §4.3, §5.2, §8
+  trust: high
+- id: V-BIN-9
+  group: Binary Mode
+  check: In a binary NOP command (Byte 2 bits [5:4] = 00), no bus transaction is ever issued (int_req, int_read, and int_write
+    remain deasserted); if Byte 2 bit [0] = 1 (send_stat_flag enabled), exactly one 0x5A byte is transmitted on tx_data with
+    new_tx_data, and if Byte 2 bit [0] = 0, no TX byte is transmitted.
+  signals:
+  - main_sm
+  - int_req
+  - int_read
+  - int_write
+  - tx_data
+  - new_tx_data
+  - send_stat_flag
+  source: §4.3, §4.3.3, §8
+  trust: high
+- id: V-TX-1
+  group: TX Formatting
+  check: tx_end_p detects the falling edge of tx_busy (tracked via s_tx_busy), and tx_sm advances through consecutive bytes
+    of multi-byte TX responses (text read 4-byte response, multi-byte binary read response, and trailing 0x5A ACK) synchronized
+    to tx_end_p.
+  signals:
+  - tx_busy
+  - s_tx_busy
+  - tx_end_p
+  - tx_sm
+  - new_tx_data
+  - tx_data
+  source: §5.3
+  trust: high
+- id: V-TX-2
+  group: TX Formatting
+  check: In text read TX formatting, nibble values 0x0..0x9 on tx_nibble are converted to ASCII 0x30..0x39 and nibble values
+    0xA..0xF are converted to uppercase ASCII 0x41..0x46 on tx_char and tx_data (never lowercase ASCII).
+  signals:
+  - tx_nibble
+  - tx_char
+  - tx_data
+  - new_tx_data
+  - tx_sm
+  source: §4.2.1, §5.3; US-ASCII (ANSI X3.4)
+  trust: high
+- id: V-TX-3
+  group: TX Formatting
+  check: new_tx_data is never asserted when no text read response byte, binary read data byte, or enabled binary 0x5A ACK
+    byte is pending transmission.
+  signals:
+  - new_tx_data
+  - tx_sm
+  - main_sm
+  - send_stat_flag
+  source: §4.2.2, §4.3, §4.3.3, §5.3
+  trust: high
+- id: V-TX-4
+  group: TX Formatting
+  check: 'Open: exact UART TX interface handshake rules (whether new_tx_data is always a single-cycle pulse, how long tx_data
+    must remain valid, and required behavior when tx_busy is already high before the first byte of a response or 0x5A ACK)
+    must be decided.'
+  signals:
+  - tx_data
+  - new_tx_data
+  - tx_busy
+  - tx_end_p
+  - tx_sm
+  source: §3.3, §5.3
+  trust: open
+- id: V-E2E-1
+  group: End to end
+  check: For any valid text read command received in IDLE (assuming int_gnt eventually asserts and tx_busy completes each
+    transmitted byte), exactly one bus read is issued at the parsed 16-bit address, the sampled 8-bit int_rd_data is eventually
+    transmitted unchanged as two uppercase ASCII hex digits plus CR (0x0D) and LF (0x0A) in exact order with nothing lost
+    or duplicated, and main_sm returns to IDLE.
+  signals:
+  - rx_data
+  - new_rx_data
+  - main_sm
+  - int_req
+  - int_gnt
+  - int_read
+  - int_address
+  - int_rd_data
+  - tx_data
+  - new_tx_data
+  - tx_busy
+  - tx_sm
+  source: §1, §3.2, §4.2.1, §5.2, §5.3; US-ASCII (ANSI X3.4)
+  trust: high
+- id: V-E2E-2
+  group: End to end
+  check: For any valid text write command received in IDLE (assuming int_gnt eventually asserts), exactly one bus write is
+    issued at the parsed 16-bit address carrying the parsed 8-bit data byte unchanged, zero TX bytes are emitted, and main_sm
+    returns to IDLE.
+  signals:
+  - rx_data
+  - new_rx_data
+  - main_sm
+  - int_req
+  - int_gnt
+  - int_write
+  - int_address
+  - int_wr_data
+  - new_tx_data
+  source: §1, §3.2, §4.2.2, §5.2
+  trust: high
+- id: V-E2E-3
+  group: End to end
+  check: For any valid binary READ command of transfer size N (N = 256 when length = 0, else N = 1..255) received in IDLE
+    (assuming int_gnt eventually asserts per read and tx_busy completes each TX byte), exactly N bus reads occur at the commanded
+    address sequence (incrementing or fixed per Byte 2 bit [1]), all N sampled int_rd_data bytes are eventually transmitted
+    unchanged in exact read order followed by 0x5A if and only if Byte 2 bit [0] = 1, with no read or TX byte lost or duplicated.
+  signals:
+  - rx_data
+  - new_rx_data
+  - main_sm
+  - bin_byte_count
+  - addr_auto_inc
+  - send_stat_flag
+  - int_req
+  - int_gnt
+  - int_read
+  - int_address
+  - int_rd_data
+  - tx_data
+  - new_tx_data
+  - tx_busy
+  - tx_sm
+  source: §1, §3.2, §4.3, §4.3.1, §5.2, §5.3, §8
+  trust: high
+- id: V-E2E-4
+  group: End to end
+  check: For any valid binary WRITE command of transfer size N (N = 256 when length = 0, else N = 1..255) received in IDLE
+    (assuming each write is granted before the next payload byte arrives and tx_busy completes any ACK), exactly N bus writes
+    occur at the commanded address sequence (incrementing or fixed per Byte 2 bit [1]) carrying the N payload bytes unchanged
+    in exact arrival order with no write lost or duplicated, and 0x5A is eventually transmitted if and only if Byte 2 bit
+    [0] = 1.
+  signals:
+  - rx_data
+  - new_rx_data
+  - main_sm
+  - bin_byte_count
+  - addr_auto_inc
+  - send_stat_flag
+  - int_req
+  - int_gnt
+  - int_write
+  - int_address
+  - int_wr_data
+  - tx_data
+  - new_tx_data
+  - tx_busy
+  - tx_sm
+  source: §1, §3.2, §4.3, §4.3.2, §5.2, §8
+  trust: high
+- id: V-CC-1
+  group: Corner cases
+  check: 'Open: during a binary WRITE, after one payload byte has set the single pending write request (write_req, int_req
+    = 1; limit: 1 pending write request, structure: write_req, 1 bit; data_param, 8 bits) while int_gnt stays 0, if the next
+    payload byte arrives on rx_data/new_rx_data before the first write is granted, the required behavior (overwrite data_param,
+    drop, stall, or error) must be decided.'
+  signals:
+  - write_req
+  - int_req
+  - int_gnt
+  - rx_data
+  - new_rx_data
+  - data_param
+  - int_write
+  source: §4.3.2, §5.2; CC-1
+  trust: open
+- id: V-CC-2
+  group: Corner cases
+  check: 'Open: after a binary READ with auto-increment enabled (Byte 2 bit [1] = 0) starts at int_address = 0xFFFF (16-bit
+    limit, structure: int_address, 16 bits; parameter AW = 16) with length >= 2 and the first read is granted by int_gnt,
+    the required int_address behavior on the second read (wrap to 0x0000, saturate at 0xFFFF, or error) must be decided.'
+  signals:
+  - int_address
+  - addr_param
+  - addr_auto_inc
+  - int_read
+  - int_gnt
+  source: §1, §3.1, §4.3, §5.2; CC-2
+  trust: open
+- id: V-CC-3
+  group: Corner cases
+  check: 'Open: after a binary WRITE with auto-increment enabled (Byte 2 bit [1] = 0) starts at int_address = 0xFFFF (16-bit
+    limit, structure: int_address, 16 bits; parameter AW = 16) with length >= 2 and the first write is granted by int_gnt,
+    the required int_address behavior on the second write (wrap to 0x0000, saturate at 0xFFFF, or error) must be decided.'
+  signals:
+  - int_address
+  - addr_param
+  - addr_auto_inc
+  - int_write
+  - int_gnt
+  source: §1, §3.1, §4.3.2, §5.2; CC-3
+  trust: open
+- id: V-CC-4
+  group: Corner cases
+  check: 'After a 256-byte (length = 0) binary READ or binary WRITE with auto-increment enabled starts at 0x0000 or 0xFF00
+    (ending exactly at the 16-bit maximum 0xFFFF, structure: int_address, 16 bits; bin_byte_count, 8 bits), all 256 granted
+    transfers increment int_address consecutively by 1 through 0x00FF or 0xFFFF with bin_last_byte marking the 256th transfer
+    and no transfer lost or duplicated.'
+  signals:
+  - int_address
+  - addr_param
+  - bin_byte_count
+  - bin_last_byte
+  - addr_auto_inc
+  - int_read
+  - int_write
+  - int_gnt
+  source: §4.3, §5.2, §8; CC-4
+  trust: high
+- id: V-CC-5
+  group: Corner cases
+  check: 'Open: after a 256-byte (length = 0) binary READ or binary WRITE with auto-increment enabled starts at 0xFF80 and
+    runs across the 16-bit address limit 0xFFFF mid-transfer (structure: int_address, 16 bits; bin_byte_count, 8 bits), whether
+    int_address wraps to 0x0000 or saturates at 0xFFFF for the remaining transfers must be decided.'
+  signals:
+  - int_address
+  - addr_param
+  - bin_byte_count
+  - bin_last_byte
+  - addr_auto_inc
+  - int_read
+  - int_write
+  - int_gnt
+  source: §4.3, §5.2, §8; CC-4
+  trust: open
+- id: V-CC-6
+  group: Corner cases
+  check: 'After a binary READ command header with length = 0 (representing 256 bytes, structure: bin_byte_count, 8 bits) is
+    received in IDLE, uart_parser issues exactly 256 bus reads (int_read) and transmits exactly 256 raw binary bytes on tx_data/new_tx_data
+    with bin_last_byte indicating the 256th byte, followed by 0x5A if Byte 2 bit [0] = 1 (send_stat_flag) and no extra byte
+    if Byte 2 bit [0] = 0.'
+  signals:
+  - rx_data
+  - new_rx_data
+  - bin_byte_count
+  - bin_last_byte
+  - int_read
+  - int_rd_data
+  - tx_data
+  - new_tx_data
+  - send_stat_flag
+  source: §4.3, §4.3.1, §8; CC-5
+  trust: high
+- id: V-CC-7
+  group: Corner cases
+  check: 'After a binary WRITE command header with length = 0 (representing 256 bytes, structure: bin_byte_count, 8 bits)
+    is received in IDLE followed by 256 payload bytes, uart_parser issues exactly 256 bus writes (int_write) carrying those
+    256 bytes unchanged with bin_last_byte indicating the 256th byte, followed by 0x5A on tx_data/new_tx_data if Byte 2 bit
+    [0] = 1 (send_stat_flag) and no TX byte if Byte 2 bit [0] = 0.'
+  signals:
+  - rx_data
+  - new_rx_data
+  - bin_byte_count
+  - bin_last_byte
+  - int_write
+  - int_wr_data
+  - tx_data
+  - new_tx_data
+  - send_stat_flag
+  source: §4.3, §4.3.2, §8; CC-6
+  trust: high
+- id: V-CC-8
+  group: Corner cases
+  check: 'After a binary READ or binary WRITE command header with minimum length = 1 or maximum non-zero length = 255 (0xFF,
+    structure: bin_byte_count, 8 bits) is received in IDLE, uart_parser performs exactly 1 or 255 bus transfers respectively
+    (never off-by-one and never treating 255 as 256), with bin_last_byte accurate at the final byte and one step before it,
+    followed by 0x5A if and only if Byte 2 bit [0] = 1.'
+  signals:
+  - rx_data
+  - new_rx_data
+  - bin_byte_count
+  - bin_last_byte
+  - int_read
+  - int_write
+  - tx_data
+  - new_tx_data
+  - send_stat_flag
+  source: §4.3, §4.3.1, §4.3.2; CC-7
+  trust: high
+- id: V-CC-9
+  group: Corner cases
+  check: 'Open: after entering a text READ or text WRITE command, when the address field supplies 0 hex digits, 1 hex digit,
+    or more than 4 hex digits (e.g., 5 digits, exceeding 16-bit addr_param capacity; structure: addr_param, 16 bits) before
+    CR or LF, the required behavior (zero-extend, keep least-significant 4 hex digits, or reject as illegal syntax) must be
+    decided.'
+  signals:
+  - rx_data
+  - new_rx_data
+  - addr_param
+  - int_address
+  - main_sm
+  source: §4.2.1, §4.2.2; CC-8
+  trust: open
+- id: V-CC-10
+  group: Corner cases
+  check: 'Open: after entering a text WRITE command, when the data byte field supplies 0 hex digits, 1 hex digit, or more
+    than 2 hex digits (e.g., 3 digits, exceeding 8-bit data_param capacity; structure: data_param, 8 bits), the required behavior
+    (zero-extend, keep least-significant 2 hex digits, or reject as illegal syntax) must be decided.'
+  signals:
+  - rx_data
+  - new_rx_data
+  - data_param
+  - int_wr_data
+  - main_sm
+  source: §4.2.2; CC-9
+  trust: open
+- id: V-CC-11
+  group: Corner cases
+  check: After receiving R or r in IDLE, when multiple consecutive space (0x20) and tab (0x09) bytes arrive in Field 2 followed
+    by a valid hexadecimal address and CR or LF, uart_parser accepts the text READ command and issues one bus read at the
+    parsed address.
+  signals:
+  - rx_data
+  - new_rx_data
+  - main_sm
+  - int_req
+  - int_read
+  - int_address
+  source: §4.2, §4.2.1; CC-10
+  trust: high
+- id: V-CC-12
+  group: Corner cases
+  check: 'Open: whether multiple consecutive space/tab bytes are accepted in text WRITE Fields 2 and 4, and whether leading
+    whitespace in IDLE or trailing whitespace before CR/LF is accepted or treated as an illegal sequence, must be decided.'
+  signals:
+  - rx_data
+  - new_rx_data
+  - main_sm
+  - int_req
+  source: §4.2, §4.2.1, §4.2.2; CC-10
+  trust: open
+- id: V-CC-13
+  group: Corner cases
+  check: 'Open: when the first byte of a second command (text-to-text, binary-to-binary, text-to-binary, binary-to-text, or
+    binary NOP to binary READ/WRITE) arrives on rx_data/new_rx_data on the clock cycle immediately after the previous command
+    finishes with zero idle cycles between them, whether uart_parser must accept and execute both commands without loss must
+    be decided.'
+  signals:
+  - rx_data
+  - new_rx_data
+  - main_sm
+  - int_req
+  - int_read
+  - int_write
+  - new_tx_data
+  source: §4.2, §4.3; CC-11
+  trust: open
+- id: V-CC-14
+  group: Corner cases
+  check: 'Open: after a valid text READ or text WRITE command ends with CR (0x0D) and is immediately followed by LF (0x0A)
+    (CRLF) and then another valid text or binary command, whether LF received in IDLE is silently ignored so the next command
+    executes normally or enters the end-of-line wait state must be decided.'
+  signals:
+  - rx_data
+  - new_rx_data
+  - main_sm
+  - int_req
+  source: §4.2, §4.2.3; CC-12
+  trust: open
+- id: V-CC-15
+  group: Corner cases
+  check: After a text or binary read/write command raises int_req while int_gnt remains deasserted for multiple consecutive
+    clock cycles, int_req stays asserted continuously with no int_read or int_write strobe until int_gnt finally asserts,
+    at which point exactly one one-cycle int_read or int_write strobe is issued.
+  signals:
+  - int_req
+  - int_gnt
+  - int_read
+  - int_write
+  - int_address
+  - int_wr_data
+  source: §3.2, §5.2, §8; CC-13
+  trust: high
+- id: V-CC-16
+  group: Corner cases
+  check: 'Open: while tx_sm is still transmitting a 4-byte text read response, a multi-byte binary read response, or a 0x5A
+    ACK byte (tx_busy active), if new RX bytes arrive on rx_data/new_rx_data, whether main_sm accepts the new command concurrently
+    without corrupting TX or ignores/rejects RX input must be decided.'
+  signals:
+  - rx_data
+  - new_rx_data
+  - tx_busy
+  - tx_sm
+  - main_sm
+  - tx_data
+  - new_tx_data
+  source: §4.2.1, §4.3.1, §5.3; CC-14
+  trust: open
+- id: V-CC-17
+  group: Corner cases
+  check: 'Open: while a previous text read or text write bus request is still pending (int_req = 1, int_gnt = 0), if a new
+    text or binary command begins arriving on rx_data/new_rx_data, whether addr_param, data_param, read_req, and write_req
+    are preserved until granted or overwritten must be decided.'
+  signals:
+  - rx_data
+  - new_rx_data
+  - int_req
+  - int_gnt
+  - read_req
+  - write_req
+  - addr_param
+  - data_param
+  - main_sm
+  source: §3.2, §4.2, §5.2; CC-15
+  trust: open
+- id: V-CC-18
+  group: Corner cases
+  check: 'Open: when tx_busy is already high at the moment uart_parser finishes a read or ACK-enabled command and needs to
+    transmit the first response byte or 0x5A ACK byte, whether tx_sm waits for tx_busy to deassert (or tx_end_p) before asserting
+    new_tx_data must be decided.'
+  signals:
+  - tx_busy
+  - tx_end_p
+  - new_tx_data
+  - tx_data
+  - tx_sm
+  source: §5.3; CC-16
+  trust: open
+- id: V-CC-19
+  group: Corner cases
+  check: During a multi-byte binary READ, after Byte 5 triggers the first bus read request and that byte is granted, sampled,
+    and sent to UART TX, each subsequent bus read request (int_req, int_read) is issued only after the previous read byte
+    finishes UART TX (tx_end_p), properly interleaving bus reads and TX serialization through the final byte.
+  signals:
+  - int_req
+  - int_gnt
+  - int_read
+  - int_rd_data
+  - tx_data
+  - new_tx_data
+  - tx_busy
+  - tx_end_p
+  - bin_byte_count
+  source: §4.3.1, §5.3; CC-17
+  trust: high
+- id: V-CC-20
+  group: Corner cases
+  check: 'Open: during a multi-byte binary READ where UART TX serialization alternates with bus read requests/grants, if unrelated
+    RX bytes arrive concurrently on rx_data/new_rx_data, whether those RX bytes are ignored or alter main_sm or the ongoing
+    binary READ must be decided.'
+  signals:
+  - int_req
+  - int_read
+  - tx_data
+  - new_tx_data
+  - tx_busy
+  - tx_end_p
+  - rx_data
+  - new_rx_data
+  - main_sm
+  source: §4.3.1, §5.3; CC-17
+  trust: open
+- id: V-CC-21
+  group: Corner cases
+  check: After executing a binary WRITE with auto-increment disabled (bit [1] = 1) and ACK enabled (bit [0] = 1), immediately
+    followed after completion by a binary READ with auto-increment enabled (bit [1] = 0) and ACK disabled (bit [0] = 0), then
+    a text READ, and then a text WRITE, each command uses only its own mode, auto-increment option (addr_auto_inc), and ACK
+    option (send_stat_flag) with no stale mode or option persisting from an earlier command.
+  signals:
+  - main_sm
+  - addr_auto_inc
+  - send_stat_flag
+  - bin_read_op
+  - bin_write_op
+  - read_op
+  - write_op
+  - int_address
+  - tx_data
+  - new_tx_data
+  source: §4.1, §4.2, §4.3; CC-18
+  trust: high
+- id: V-CC-22
+  group: Corner cases
+  check: After entering a text READ or text WRITE command from IDLE (so main_sm is not in IDLE), when a 0x00 byte arrives
+    on rx_data/new_rx_data, uart_parser does not enter binary mode; instead it treats 0x00 as an illegal character, enters
+    the end-of-line wait state, ignores input until CR or LF without issuing any bus request, and then returns to IDLE where
+    a subsequent valid command executes normally.
+  signals:
+  - rx_data
+  - new_rx_data
+  - main_sm
+  - int_req
+  - int_read
+  - int_write
+  source: §4.2.3, §4.3, §8; CC-19
+  trust: high
+- id: V-CC-23
+  group: Corner cases
+  check: When asynchronous active-high reset asserts mid-text command parse, mid-binary header or payload reception, while
+    int_req is waiting for int_gnt, on the cycle int_read is asserted before int_rd_data is sampled, or mid-TX response/ACK
+    transmission, parser state (main_sm, tx_sm), bin_byte_count, and handshake control outputs (int_req, int_read, int_write,
+    new_tx_data) are initialized immediately, and after reset deasserts normal text and binary commands execute with no leftover
+    request or stale TX byte.
+  signals:
+  - reset
+  - main_sm
+  - tx_sm
+  - int_req
+  - int_read
+  - int_write
+  - new_tx_data
+  - bin_byte_count
+  - read_req
+  - write_req
+  source: §3.1, §7; CC-20
+  trust: medium
+- id: V-CC-24
+  group: Corner cases
+  check: 'Open: when int_gnt is already asserted (e.g., tied high per §3.2) on the exact clock cycle a bus read or write request
+    is generated by text EOL, binary READ Byte 5, or a binary WRITE payload byte, the exact cycle relationship between int_req
+    assertion/deassertion and the one-cycle int_read or int_write strobe must be decided.'
+  signals:
+  - int_gnt
+  - int_req
+  - int_read
+  - int_write
+  - new_rx_data
+  - read_req
+  - write_req
+  source: §3.2, §5.2; CC-21
+  trust: open
+- id: V-CC-25
+  group: Corner cases
+  check: 'Open: when int_gnt asserts on the exact same clock cycle as new_rx_data delivering the next binary WRITE payload
+    byte, or on the exact same clock cycle as tx_end_p during a binary READ, the required priority and sequencing so no transfer
+    is lost or corrupted must be decided.'
+  signals:
+  - int_gnt
+  - new_rx_data
+  - tx_busy
+  - tx_end_p
+  - int_write
+  - int_read
+  - int_req
+  source: §3.2, §4.3.1, §4.3.2, §5.3; CC-22
+  trust: open
+- id: V-CC-26
+  group: Corner cases
+  check: 'Open: in a binary WRITE with ACK enabled (Byte 2 bit [0] = 1), when the final payload byte (bin_last_byte) is received
+    while int_gnt is low (bus write stalled), whether 0x5A ACK transmission on tx_data/new_tx_data starts upon payload reception
+    or waits until the final bus write is granted by int_gnt must be decided.'
+  signals:
+  - rx_data
+  - new_rx_data
+  - int_req
+  - int_gnt
+  - int_write
+  - tx_data
+  - new_tx_data
+  - send_stat_flag
+  - bin_last_byte
+  source: §4.3, §4.3.2; CC-23
+  trust: open
+- id: V-CC-27
+  group: Corner cases
+  check: When an illegal character or invalid syntax occurs in text mode (in IDLE, in a whitespace field, in the data field,
+    or in the address field), followed by extra garbage characters, then CR (0x0D) or LF (0x0A), and then a valid text READ,
+    text WRITE, or binary command, uart_parser ignores all bytes through CR/LF without issuing any bus transaction or TX output,
+    returns to IDLE on CR/LF, and executes the following valid command correctly.
+  signals:
+  - rx_data
+  - new_rx_data
+  - main_sm
+  - int_req
+  - int_read
+  - int_write
+  - new_tx_data
+  source: §4.2.3, §8; CC-24
+  trust: high
+- id: V-CC-28
+  group: Corner cases
+  check: 'Open: after receiving 0x00 in IDLE followed by Byte 2 with undefined command type bits [5:4] = 11, the required
+    parser behavior and recovery for subsequent normal commands must be decided.'
+  signals:
+  - rx_data
+  - new_rx_data
+  - main_sm
+  - int_req
+  - int_read
+  - int_write
+  - new_tx_data
+  source: §4.3; CC-25
+  trust: open
+- id: V-CC-29
+  group: Corner cases
+  check: While no read or write request is pending (int_req = 0, read_req = 0, write_req = 0), when int_gnt asserts spuriously
+    for one or more cycles, neither int_read nor int_write is asserted.
+  signals:
+  - int_gnt
+  - int_req
+  - read_req
+  - write_req
+  - int_read
+  - int_write
+  source: §3.2, §5.2; CC-26
+  trust: medium
+- id: V-CC-30
+  group: Corner cases
+  check: 'Open: when a binary NOP command (Byte 2 bits [5:4] = 00) is sent with non-zero address bytes (Bytes 3..4) and non-zero
+    length byte (Byte 5), while no bus transaction may occur and 0x5A is transmitted iff bit [0] = 1, whether main_sm consumes
+    Bytes 3..5 before returning to IDLE and transmitting 0x5A or completes immediately after Byte 2 must be decided.'
+  signals:
+  - rx_data
+  - new_rx_data
+  - main_sm
+  - int_req
+  - int_read
+  - int_write
+  - tx_data
+  - new_tx_data
+  - send_stat_flag
+  source: §4.3, §4.3.3; CC-27
+  trust: open
+- id: V-CC-31
+  group: Corner cases
+  check: 'Open: when a binary NOP, READ, or WRITE command has unused/reserved Byte 2 bits [7:6] or [3:2] set to non-zero values,
+    whether those bits are ignored or treated as an error must be decided.'
+  signals:
+  - rx_data
+  - new_rx_data
+  - main_sm
+  - bin_read_op
+  - bin_write_op
+  - addr_auto_inc
+  - send_stat_flag
+  source: §4.3; CC-28
+  trust: open
+- id: V-CC-32
+  group: Corner cases
+  check: After receiving a multi-byte binary READ or binary WRITE command (including length = 2, length = 255, and length
+    = 0 for 256 bytes) with auto-increment disabled (Byte 2 bit [1] = 1), int_address equals the initial parsed 16-bit address
+    on every granted int_read or int_write strobe without incrementing.
+  signals:
+  - int_address
+  - addr_param
+  - addr_auto_inc
+  - bin_byte_count
+  - int_read
+  - int_write
+  - int_gnt
+  source: §4.3, §8; CC-29
+  trust: high
+- id: V-CC-33
+  group: Corner cases
+  check: 'After text READ commands return int_rd_data boundary values 0x00, 0x09, 0x9A, 0xAF, and 0xFF spanning all hex nibble
+    boundaries (structure: tx_nibble, 4 bits; int_rd_data, 8 bits), uart_parser transmits the exact uppercase ASCII hex characters
+    followed by CR (0x0D) and LF (0x0A) on tx_data with new_tx_data.'
+  signals:
+  - int_rd_data
+  - tx_nibble
+  - tx_char
+  - tx_data
+  - new_tx_data
+  source: §4.2.1, §5.3; US-ASCII (ANSI X3.4); CC-30
+  trust: high
+- id: V-CC-34
+  group: Corner cases
+  check: When text READ and text WRITE commands use both upper and lower case command letters (R, r, W, w) and mixed-case
+    hex digits (0-9, A-F, a-f), data_in_hex_range accepts all valid hex digits into addr_param and data_param, whereas immediately
+    adjacent non-hex ASCII codes (0x2F, 0x3A, 0x40, 0x47, 0x60, 0x67) in hex fields are rejected and transition main_sm to
+    the end-of-line wait state until CR or LF.
+  signals:
+  - rx_data
+  - new_rx_data
+  - data_in_hex_range
+  - data_nibble
+  - addr_param
+  - data_param
+  - main_sm
+  source: §4.2, §4.2.3; US-ASCII (ANSI X3.4); CC-31
+  trust: high
+covers:
+- id: COV-1
+  text: A complete text READ command (both R and r) parses the address, completes the bus read handshake (int_req, int_gnt,
+    int_read), samples int_rd_data, transmits all four TX response bytes (high hex ASCII, low hex ASCII, CR, LF) stepped by
+    tx_end_p, and returns to IDLE.
+  signals:
+  - rx_data
+  - new_rx_data
+  - main_sm
+  - int_req
+  - int_gnt
+  - int_read
+  - int_rd_data
+  - tx_data
+  - new_tx_data
+  - tx_end_p
+  - tx_sm
+  source: §3.2, §4.2.1, §5.3
+- id: COV-2
+  text: A complete text WRITE command (both W and w, with both space 0x20 and tab 0x09 delimiters and both CR 0x0D and LF
+    0x0A EOLs) parses data and address, completes the bus write handshake (int_req, int_gnt, int_write), emits no TX byte,
+    and returns to IDLE.
+  signals:
+  - rx_data
+  - new_rx_data
+  - main_sm
+  - int_req
+  - int_gnt
+  - int_write
+  - int_address
+  - int_wr_data
+  - new_tx_data
+  source: §3.2, §4.2, §4.2.2
+- id: COV-3
+  text: A binary NOP command completes with ACK disabled (no TX byte) and with ACK enabled (transmitting 0x5A on tx_data/new_tx_data),
+    with no bus transaction issued.
+  signals:
+  - rx_data
+  - new_rx_data
+  - main_sm
+  - int_req
+  - tx_data
+  - new_tx_data
+  - send_stat_flag
+  source: §4.3, §4.3.3
+- id: COV-4
+  text: A multi-byte binary READ command with auto-increment enabled completes all bus reads and raw binary TX bytes, both
+    with ACK disabled and with ACK enabled (trailing 0x5A).
+  signals:
+  - rx_data
+  - new_rx_data
+  - main_sm
+  - addr_auto_inc
+  - send_stat_flag
+  - int_req
+  - int_gnt
+  - int_read
+  - int_address
+  - tx_data
+  - new_tx_data
+  source: §4.3, §4.3.1
+- id: COV-5
+  text: A multi-byte binary WRITE command with auto-increment enabled completes all payload bus writes at incrementing addresses,
+    both with ACK disabled and with ACK enabled (trailing 0x5A).
+  signals:
+  - rx_data
+  - new_rx_data
+  - main_sm
+  - addr_auto_inc
+  - send_stat_flag
+  - int_req
+  - int_gnt
+  - int_write
+  - int_address
+  - int_wr_data
+  - tx_data
+  - new_tx_data
+  source: §4.3, §4.3.2
+- id: COV-6
+  text: With int_gnt tied high continuously, both a read transaction and a write transaction complete immediately on the internal
+    bus.
+  signals:
+  - int_gnt
+  - int_req
+  - int_read
+  - int_write
+  source: §3.2
+- id: COV-7
+  text: Parser state machine main_sm reaches IDLE, text whitespace/data/address parsing, end-of-line wait state, and binary
+    command byte, address bytes, length, and data stream phases, and tx_sm progresses through all TX response and ACK phases.
+  signals:
+  - main_sm
+  - tx_sm
+  - tx_end_p
+  - new_tx_data
+  source: §4.4, §5.3
+- id: COV-8
+  text: During a binary WRITE, write_req and int_req are asserted with int_gnt = 0 when the next payload byte arrives on rx_data/new_rx_data.
+  signals:
+  - write_req
+  - int_req
+  - int_gnt
+  - rx_data
+  - new_rx_data
+  - data_param
+  source: §4.3.2, §5.2; CC-1
+- id: COV-9
+  text: A binary READ with auto-increment enabled starts at int_address = 0xFFFF with length >= 2, grants the first read,
+    and requests the second read.
+  signals:
+  - int_address
+  - addr_param
+  - addr_auto_inc
+  - int_read
+  - int_gnt
+  source: §1, §3.1, §4.3, §5.2; CC-2
+- id: COV-10
+  text: A binary WRITE with auto-increment enabled starts at int_address = 0xFFFF with length >= 2, grants the first write,
+    and requests the second write.
+  signals:
+  - int_address
+  - addr_param
+  - addr_auto_inc
+  - int_write
+  - int_gnt
+  source: §1, §3.1, §4.3.2, §5.2; CC-3
+- id: COV-11
+  text: A 256-byte (length = 0) binary READ or WRITE with auto-increment enabled runs through the full 8-bit bin_byte_count
+    range starting at 0x0000, 0xFF00 (ending at 0xFFFF), and 0xFF80 (crossing 0xFFFF).
+  signals:
+  - int_address
+  - addr_param
+  - bin_byte_count
+  - bin_last_byte
+  - int_read
+  - int_write
+  source: §4.3, §5.2, §8; CC-4
+- id: COV-12
+  text: A binary READ command with length = 0 completes all 256 bus reads and raw TX bytes reaching bin_last_byte, both with
+    ACK disabled and with ACK enabled (0x5A).
+  signals:
+  - bin_byte_count
+  - bin_last_byte
+  - int_read
+  - tx_data
+  - new_tx_data
+  - send_stat_flag
+  source: §4.3, §4.3.1, §8; CC-5
+- id: COV-13
+  text: A binary WRITE command with length = 0 completes all 256 payload bus writes reaching bin_last_byte, both with ACK
+    disabled and with ACK enabled (0x5A).
+  signals:
+  - bin_byte_count
+  - bin_last_byte
+  - int_write
+  - int_wr_data
+  - tx_data
+  - new_tx_data
+  - send_stat_flag
+  source: §4.3, §4.3.2, §8; CC-6
+- id: COV-14
+  text: Binary READ and binary WRITE commands execute at minimum length = 1 and maximum non-zero length = 255 (0xFF), reaching
+    bin_last_byte with and without ACK.
+  signals:
+  - bin_byte_count
+  - bin_last_byte
+  - int_read
+  - int_write
+  - tx_data
+  - new_tx_data
+  - send_stat_flag
+  source: §4.3, §4.3.1, §4.3.2; CC-7
+- id: COV-15
+  text: Text READ and WRITE commands supply 0, 1, 4, and 5 hex digits in the address field (addr_param) before CR or LF.
+  signals:
+  - rx_data
+  - new_rx_data
+  - addr_param
+  - int_address
+  - main_sm
+  source: §4.2.1, §4.2.2; CC-8
+- id: COV-16
+  text: Text WRITE commands supply 0, 1, 2, and 3 hex digits in the data byte field (data_param).
+  signals:
+  - rx_data
+  - new_rx_data
+  - data_param
+  - int_wr_data
+  - main_sm
+  source: §4.2.2; CC-9
+- id: COV-17
+  text: Text READ and WRITE commands contain multiple consecutive space (0x20) and tab (0x09) characters in delimiter fields
+    and trailing whitespace before CR/LF.
+  signals:
+  - rx_data
+  - new_rx_data
+  - main_sm
+  source: §4.2, §4.2.1, §4.2.2; CC-10
+- id: COV-18
+  text: Two commands arrive back-to-back with zero idle cycles between them for same-kind pairs and mixed text/binary pairs
+    including binary NOP followed by binary READ/WRITE.
+  signals:
+  - rx_data
+  - new_rx_data
+  - main_sm
+  - int_req
+  - int_read
+  - int_write
+  - new_tx_data
+  source: §4.2, §4.3; CC-11
+- id: COV-19
+  text: A valid text READ or WRITE command ends with CR (0x0D) immediately followed by LF (0x0A) and then another valid text
+    or binary command.
+  signals:
+  - rx_data
+  - new_rx_data
+  - main_sm
+  - int_req
+  source: §4.2, §4.2.3; CC-12
+- id: COV-20
+  text: int_req remains asserted while int_gnt stays low for multiple clock cycles before int_gnt asserts and triggers int_read
+    or int_write.
+  signals:
+  - int_req
+  - int_gnt
+  - int_read
+  - int_write
+  source: §3.2, §5.2, §8; CC-13
+- id: COV-21
+  text: New RX bytes arrive via new_rx_data while tx_sm is actively transmitting a text read response, binary read response,
+    or 0x5A ACK byte (tx_busy = 1).
+  signals:
+  - rx_data
+  - new_rx_data
+  - tx_busy
+  - tx_sm
+  - main_sm
+  - new_tx_data
+  source: §4.2.1, §4.3.1, §5.3; CC-14
+- id: COV-22
+  text: A new text or binary command starts arriving on rx_data/new_rx_data while a previous text bus request is still pending
+    (int_req = 1, int_gnt = 0).
+  signals:
+  - rx_data
+  - new_rx_data
+  - int_req
+  - int_gnt
+  - read_req
+  - write_req
+  - addr_param
+  - data_param
+  source: §3.2, §4.2, §5.2; CC-15
+- id: COV-23
+  text: tx_busy is already high when uart_parser finishes a read or ACK-enabled command and needs to transmit the first response
+    byte or 0x5A ACK byte.
+  signals:
+  - tx_busy
+  - tx_end_p
+  - new_tx_data
+  - tx_data
+  - tx_sm
+  source: §5.3; CC-16
+- id: COV-24
+  text: During a multi-byte binary READ, UART TX serialization of read bytes alternates with bus read requests/grants while
+    unrelated RX bytes arrive concurrently via new_rx_data.
+  signals:
+  - int_req
+  - int_gnt
+  - int_read
+  - tx_data
+  - new_tx_data
+  - tx_busy
+  - tx_end_p
+  - rx_data
+  - new_rx_data
+  source: §4.3.1, §5.3; CC-17
+- id: COV-25
+  text: Consecutive commands switch from binary WRITE (auto-inc disabled, ACK enabled) to binary READ (auto-inc enabled, ACK
+    disabled) to text READ to text WRITE.
+  signals:
+  - main_sm
+  - addr_auto_inc
+  - send_stat_flag
+  - int_address
+  - tx_data
+  - new_tx_data
+  source: §4.1, §4.2, §4.3; CC-18
+- id: COV-26
+  text: A 0x00 byte arrives while main_sm is in the middle of an active text READ or WRITE command (not in IDLE), followed
+    by CR or LF and a subsequent valid command.
+  signals:
+  - rx_data
+  - new_rx_data
+  - main_sm
+  - int_req
+  source: §4.2.3, §4.3, §8; CC-19
+- id: COV-27
+  text: Asynchronous active-high reset asserts mid-text parse, mid-binary reception, while int_req waits for int_gnt, on the
+    int_read strobe cycle, and mid-TX transmission, followed by normal command execution after reset release.
+  signals:
+  - reset
+  - main_sm
+  - tx_sm
+  - int_req
+  - int_read
+  - int_write
+  - new_tx_data
+  - bin_byte_count
+  source: §3.1, §7; CC-20
+- id: COV-28
+  text: int_gnt is already asserted on the exact clock cycle a bus read or write request is generated by text EOL, binary
+    READ length byte, or binary WRITE payload byte.
+  signals:
+  - int_gnt
+  - int_req
+  - int_read
+  - int_write
+  - new_rx_data
+  - read_req
+  - write_req
+  source: §3.2, §5.2; CC-21
+- id: COV-29
+  text: int_gnt asserts on the exact same clock cycle as new_rx_data (next binary WRITE payload byte) and on the exact same
+    clock cycle as tx_end_p (binary READ).
+  signals:
+  - int_gnt
+  - new_rx_data
+  - tx_busy
+  - tx_end_p
+  - int_write
+  - int_read
+  - int_req
+  source: §3.2, §4.3.1, §4.3.2, §5.3; CC-22
+- id: COV-30
+  text: In an ACK-enabled binary WRITE, the final payload byte (bin_last_byte) is received while int_gnt is 0, followed later
+    by int_gnt assertion and 0x5A transmission.
+  signals:
+  - rx_data
+  - new_rx_data
+  - int_req
+  - int_gnt
+  - int_write
+  - tx_data
+  - new_tx_data
+  - send_stat_flag
+  - bin_last_byte
+  source: §4.3, §4.3.2; CC-23
+- id: COV-31
+  text: An illegal character or invalid syntax occurs in text mode (in IDLE, whitespace, data, and address fields), followed
+    by extra garbage characters, CR or LF recovery, and a subsequent valid text or binary command.
+  signals:
+  - rx_data
+  - new_rx_data
+  - main_sm
+  - int_req
+  - int_read
+  - int_write
+  source: §4.2.3, §8; CC-24
+- id: COV-32
+  text: A binary command frame is received with undefined Byte 2 command type bits [5:4] = 11, followed by a subsequent normal
+    command.
+  signals:
+  - rx_data
+  - new_rx_data
+  - main_sm
+  - int_req
+  - new_tx_data
+  source: §4.3; CC-25
+- id: COV-33
+  text: int_gnt asserts spuriously while int_req, read_req, and write_req are all deasserted.
+  signals:
+  - int_gnt
+  - int_req
+  - read_req
+  - write_req
+  - int_read
+  - int_write
+  source: §3.2, §5.2; CC-26
+- id: COV-34
+  text: A binary NOP command (Byte 2 bits [5:4] = 00) is received with non-zero address bytes and non-zero length byte, both
+    with ACK enabled and ACK disabled.
+  signals:
+  - rx_data
+  - new_rx_data
+  - main_sm
+  - int_req
+  - tx_data
+  - new_tx_data
+  - send_stat_flag
+  source: §4.3, §4.3.3; CC-27
+- id: COV-35
+  text: A binary NOP, READ, or WRITE command is received with non-zero unused Byte 2 bits [7:6] and [3:2].
+  signals:
+  - rx_data
+  - new_rx_data
+  - main_sm
+  - addr_auto_inc
+  - send_stat_flag
+  source: §4.3; CC-28
+- id: COV-36
+  text: Multi-byte binary READ and WRITE commands (length = 2..255 and length = 0 for 256 bytes) complete with auto-increment
+    disabled (Byte 2 bit [1] = 1) targeting the same int_address.
+  signals:
+  - int_address
+  - addr_param
+  - addr_auto_inc
+  - bin_byte_count
+  - int_read
+  - int_write
+  source: §4.3, §8; CC-29
+- id: COV-37
+  text: Text READ commands return int_rd_data boundary values 0x00, 0x09, 0x9A, 0xAF, and 0xFF and transmit the corresponding
+    uppercase ASCII hex pairs plus CR and LF.
+  signals:
+  - int_rd_data
+  - tx_nibble
+  - tx_char
+  - tx_data
+  - new_tx_data
+  source: §4.2.1, §5.3; US-ASCII (ANSI X3.4); CC-30
+- id: COV-38
+  text: Text READ and WRITE commands exercise R, r, W, w, mixed-case hex digits (0-9, A-F, a-f), and immediately adjacent
+    non-hex ASCII codes (0x2F, 0x3A, 0x40, 0x47, 0x60, 0x67).
+  signals:
+  - rx_data
+  - new_rx_data
+  - data_in_hex_range
+  - data_nibble
+  - addr_param
+  - data_param
+  - main_sm
+  source: §4.2, §4.2.3; US-ASCII (ANSI X3.4); CC-31
+open_questions:
+- id: Q1
+  question: Is uart_parser clocked on the rising edge or falling edge of clock?
+  source: §3.1, §7
+  related:
+  - V-RST-3
+  answer: ''
+- id: Q2
+  question: What are the exact asynchronous reset values for all outputs (int_req, int_read, int_write, int_address, int_wr_data,
+    new_tx_data, tx_data) and internal registers/state machines (main_sm, tx_sm, addr_param, data_param, bin_byte_count, read_req,
+    write_req)?
+  source: §3.1, §7
+  related:
+  - V-RST-1
+  - V-RST-2
+  - V-CC-23
+  answer: ''
+- id: Q3
+  question: Section 4.4 references a parser state diagram that is missing from the text; what are the exact state definitions
+    and transition conditions for main_sm and tx_sm?
+  source: §4.4, §5.3
+  related:
+  - V-TXT-11
+  answer: ''
+- id: Q4
+  question: When int_gnt is already asserted (for example tied high) on the cycle a bus operation becomes pending, is int_req
+    asserted on the same cycle as int_read/int_write or one cycle earlier, and does int_req deassert on the strobe cycle or
+    on the following cycle?
+  source: §3.2, §5.2
+  related:
+  - V-BUS-8
+  - V-CC-24
+  answer: ''
+- id: Q5
+  question: If int_gnt is asserted when int_req is low (no pending read or write request), must int_read and int_write remain
+    deasserted?
+  source: §3.2, §5.2
+  related:
+  - V-BUS-6
+  - V-CC-29
+  answer: ''
+- id: Q6
+  question: 'During a multi-byte binary READ or WRITE with address auto-increment enabled (bit [1] = 0), what must happen
+    when int_address increments past 0xFFFF: does it wrap around to 0x0000, saturate at 0xFFFF, or raise an error?'
+  source: §1, §3.1, §4.3, §4.3.2, §5.2
+  related:
+  - V-CC-2
+  - V-CC-3
+  - V-CC-5
+  answer: ''
+- id: Q7
+  question: In text READ and WRITE commands, what is the required behavior for 0 hex digits, fewer than full-width hex digits,
+    or more than 4 hex digits for address / more than 2 hex digits for data (zero-extend, shift keeping least-significant
+    digits, or treat as illegal syntax)?
+  source: §4.2.1, §4.2.2, §4.2.3
+  related:
+  - V-CC-9
+  - V-CC-10
+  answer: ''
+- id: Q8
+  question: In text WRITE commands, do Fields 2 and 4 accept multiple consecutive whitespace characters (as in text READ Field
+    2), and are leading whitespace in IDLE or trailing whitespace before EOL allowed or treated as syntax errors?
+  source: §4.2, §4.2.1, §4.2.2, §4.2.3
+  related:
+  - V-CC-12
+  answer: ''
+- id: Q9
+  question: When CR (0x0D) or LF (0x0A) is received while in IDLE (for instance, the LF of a CRLF pair after a completed text
+    command), is it silently ignored in IDLE or treated as an illegal character entering the end-of-line wait state?
+  source: §4.2, §4.2.3
+  related:
+  - V-CC-14
+  answer: ''
+- id: Q10
+  question: During a binary WRITE, what must the parser do if the next payload byte arrives on rx_data/new_rx_data while the
+    previous write request (write_req, int_req) is still waiting for int_gnt?
+  source: §4.3.2, §5.2
+  related:
+  - V-CC-1
+  - V-CC-17
+  answer: ''
+- id: Q11
+  question: What must the parser do if new RX bytes (new_rx_data) arrive while a previous text bus request is pending (int_req
+    = 1, int_gnt = 0), while tx_sm is busy transmitting a read response or ACK byte, or during a multi-byte binary READ transfer?
+  source: §3.2, §4.2.1, §4.3.1, §5.3
+  related:
+  - V-CC-16
+  - V-CC-17
+  - V-CC-20
+  answer: ''
+- id: Q12
+  question: May the first byte of a new text or binary command arrive on the clock cycle immediately following the completion
+    of the previous command with zero idle cycles between them?
+  source: §4.2, §4.3
+  related:
+  - V-CC-13
+  answer: ''
+- id: Q13
+  question: 'What are the exact UART TX interface handshake rules: is new_tx_data always a single-cycle pulse, how long must
+    tx_data stay valid, and what must happen if tx_busy is already high when the first byte of a response or 0x5A ACK is ready?'
+  source: §3.3, §5.3
+  related:
+  - V-TX-4
+  - V-CC-18
+  answer: ''
+- id: Q14
+  question: What is the required behavior and priority when int_gnt and new_rx_data (or tx_end_p) occur on the exact same
+    clock edge during binary READ or binary WRITE operations?
+  source: §3.2, §4.3.1, §4.3.2, §5.3
+  related:
+  - V-CC-25
+  answer: ''
+- id: Q15
+  question: In a binary WRITE with ACK enabled (bit [0] = 1), is the 0x5A ACK byte transmitted immediately after receiving
+    the final payload byte, or only after the final bus write transaction has been granted by int_gnt?
+  source: §4.3, §4.3.2
+  related:
+  - V-CC-26
+  answer: ''
+- id: Q16
+  question: In binary mode Byte 2, what must the parser do when command type bits [5:4] equal 11 (undefined), and are unused
+    bits [7:6] and [3:2] ignored or validated?
+  source: §4.3
+  related:
+  - V-CC-28
+  - V-CC-31
+  answer: ''
+- id: Q17
+  question: For a binary NOP command (bits [5:4] = 00), must the parser still consume Bytes 3..5 (address high, address low,
+    length) before completing and optionally sending 0x5A, or does it complete immediately after Byte 2?
+  source: §4.3, §4.3.3
+  related:
+  - V-CC-30
+  answer: ''
+- id: Q18
+  question: Must int_address (and int_wr_data for writes) remain stable throughout the entire period int_req is asserted until
+    the int_read or int_write strobe completes?
+  source: §3.1, §3.2, §5.2
+  related:
+  - V-BUS-9
+  answer: ''
+- id: Q19
+  question: Is new_rx_data assumed to be a single-cycle pulse per received byte from the UART RX front-end, or must uart_parser
+    detect its rising edge?
+  source: §3.3, §5.1, §6.4
+  related:
+  - V-TXT-2
+  answer: ''
+- id: Q20
+  question: 'What is the exact timing and behavior of tx_busy driven by uart_tx in response to new_tx_data: is tx_busy guaranteed
+    to be 0 during reset, never rise spontaneously without new_tx_data, assert on the next clock edge after new_tx_data is
+    sampled high while tx_busy is 0, stay high for at least one clock cycle, and how does uart_tx behave if new_tx_data is
+    asserted while tx_busy is already high?'
+  source: §3.3, §5.1, §5.3, §6.5, §7
+  related:
+  - ENV-4
+  - V-TX-1
+  - V-TX-4
+  - V-CC-18
+  - V-E2E-1
+  - V-E2E-3
+  - V-E2E-4
+  answer: ''
+- id: Q21
+  question: In an arbitrated system where int_gnt is not tied high, does the external bus arbiter obey any safety constraints
+    on int_gnt (for example, minimum or maximum grant pulse width, deasserting after int_read or int_write, or refraining
+    from asserting int_gnt while int_req is low), or must uart_parser tolerate any arbitrary 0/1 sequence on int_gnt provided
+    every pending int_req eventually sees int_gnt?
+  source: §3.1, §3.2, §8
+  related:
+  - ENV-5
+  - ENV-8
+  - V-BUS-5
+  - V-BUS-6
+  - V-CC-15
+  - V-CC-29
+  answer: ''
+- id: Q22
+  question: For asynchronous active-high reset at the uart_parser boundary, is reset deassertion assumed to be synchronized
+    to clock with a minimum assertion duration (for example, spanning at least one active clock edge), or must uart_parser
+    handle arbitrary asynchronous assertion and deassertion?
+  source: §3.1, §7
+  related:
+  - ENV-2
+  - ENV-3
+  - V-RST-1
+  - V-CC-23
+  answer: ''
+- id: Q23
+  question: At the standalone uart_parser boundary (without uart_top), is there a guaranteed minimum number of clock cycles
+    between consecutive new_rx_data pulses from uart_rx (reflecting the UART baud rate), or must uart_parser handle new_rx_data
+    pulses separated by as few as one idle clock cycle?
+  source: §3.3, §5.1, §5.4, §6.4
+  related:
+  - ENV-9
+  - ENV-10
+  - ENV-11
+  - V-CC-1
+  - V-CC-13
+  - V-CC-16
+  - V-CC-17
+  answer: ''
+env_rules:
+- id: ENV-1
+  kind: clock
+  rule: clock is the single free-running global clock for all synchronous logic in uart_parser, with no clock gating and no
+    secondary clock domains.
+  inputs:
+  - clock
+  use_for: all checks
+  trust: high
+  quote: all major logic is synchronous to clock.
+  source: §3.1, §7
+  witness: Multiple consecutive active edges of clock occur while reset is deasserted, advancing main_sm and tx_sm through
+    a complete command.
+- id: ENV-2
+  kind: reset_init
+  rule: Active-high reset is asserted (1) at the start of the proof to initialize uart_parser, then deasserts to 0 and remains
+    0 for the remainder of the trace.
+  inputs:
+  - reset
+  use_for: V-BUS-1, V-BUS-2, V-BUS-3, V-BUS-4, V-BUS-5, V-BUS-6, V-BUS-7, V-BUS-8, V-BUS-9, V-TXT-1, V-TXT-2, V-TXT-3, V-TXT-4,
+    V-TXT-5, V-TXT-6, V-TXT-7, V-TXT-8, V-TXT-9, V-TXT-10, V-TXT-11, V-BIN-1, V-BIN-2, V-BIN-3, V-BIN-4, V-BIN-5, V-BIN-6,
+    V-BIN-7, V-BIN-8, V-BIN-9, V-TX-1, V-TX-2, V-TX-3, V-TX-4, V-E2E-1, V-E2E-2, V-E2E-3, V-E2E-4, V-CC-1, V-CC-2, V-CC-3,
+    V-CC-4, V-CC-5, V-CC-6, V-CC-7, V-CC-8, V-CC-9, V-CC-10, V-CC-11, V-CC-12, V-CC-13, V-CC-14, V-CC-15, V-CC-16, V-CC-17,
+    V-CC-18, V-CC-19, V-CC-20, V-CC-21, V-CC-22, V-CC-24, V-CC-25, V-CC-26, V-CC-27, V-CC-28, V-CC-29, V-CC-30, V-CC-31, V-CC-32,
+    V-CC-33, V-CC-34, COV-1, COV-2, COV-3, COV-4, COV-5, COV-6, COV-7, COV-8, COV-9, COV-10, COV-11, COV-12, COV-13, COV-14,
+    COV-15, COV-16, COV-17, COV-18, COV-19, COV-20, COV-21, COV-22, COV-23, COV-24, COV-25, COV-26, COV-28, COV-29, COV-30,
+    COV-31, COV-32, COV-33, COV-34, COV-35, COV-36, COV-37, COV-38
+  trust: high
+  quote: asynchronous active-high reset (reset) initializes parser state, UART TX/RX state, counters, and handshake control
+    outputs.
+  source: §3.1, §7
+  witness: After initial reset deasserts to 0, uart_parser enters IDLE, accepts a text or binary command, and completes a
+    bus transaction.
+- id: ENV-3
+  kind: reset_init
+  rule: Active-high reset may be asserted (1) at the start of the proof or reasserted (1) and deasserted (0) asynchronously
+    at any cycle during operation, including mid-command, mid-bus-handshake, and mid-TX-response.
+  inputs:
+  - reset
+  use_for: V-RST-1, V-RST-2, V-RST-3, V-CC-23, COV-27
+  trust: high
+  quote: Global asynchronous active-high reset.
+  source: §3.1, §7
+  witness: After startup reset deasserts, a bus read request asserts int_req, reset reasserts asynchronously clearing handshake
+    outputs, and after reset deasserts again a new command completes.
+- id: ENV-4
+  kind: device_model
+  rule: While reset is asserted tx_busy is 0; while reset is deasserted, if tx_busy is 0 and new_tx_data is 0 on a clock edge
+    then tx_busy remains 0 on the next clock edge, and if new_tx_data is 1 while tx_busy is 0 then tx_busy asserts to 1 from
+    the next clock edge and remains 1 for at least one clock cycle before it may deassert to 0.
+  inputs:
+  - tx_busy
+  use_for: all checks
+  trust: open
+  quote: ''
+  source: §3.3, §5.1, §5.3, §6.5, §7
+  witness: After new_tx_data asserts while tx_busy is 0, tx_busy rises on the next clock edge, stays high for multiple clock
+    cycles (including while a subsequent command arrives), and then falls to 0 creating a tx_end_p pulse.
+- id: ENV-5
+  kind: fairness
+  rule: Whenever int_req is asserted while reset is deasserted, int_gnt is eventually asserted.
+  inputs:
+  - int_gnt
+  use_for: V-BIN-3, V-E2E-1, V-E2E-2, V-E2E-3, V-E2E-4, V-CC-6, V-CC-7, V-CC-8
+  trust: high
+  quote: int_gnt must be asserted for each requested transfer; otherwise requests remain pending.
+  source: §3.2, §8
+  witness: int_req remains asserted while int_gnt stays 0 for multiple consecutive clock cycles before int_gnt asserts to
+    grant the transfer.
+- id: ENV-6
+  kind: fairness
+  rule: Whenever tx_busy is asserted while reset is deasserted, tx_busy eventually deasserts to 0.
+  inputs:
+  - tx_busy
+  use_for: V-TXT-7, V-BIN-3, V-BIN-5, V-E2E-1, V-E2E-3, V-E2E-4, V-CC-6, V-CC-7, V-CC-8, V-CC-33
+  trust: high
+  quote: TX progression is synchronized to tx_busy falling-edge detection (tx_end_p).
+  source: §5.1, §5.3, §6.5
+  witness: tx_busy stays high for several clock cycles after new_tx_data before falling to 0 to advance multi-byte TX output.
+- id: ENV-7
+  kind: configuration
+  rule: Module parameter AW is fixed to 16 (16-bit internal bus address width, int_address[15:0]) for all proof runs.
+  inputs: []
+  use_for: all checks
+  trust: high
+  quote: int_address Output 16 Internal bus address.
+  source: '§1, §3.1; structure: parameter AW = 16'
+  witness: Bus transactions access both 0x0000 and 0xFFFF on the 16-bit int_address port.
+- id: ENV-8
+  kind: configuration
+  rule: int_gnt is tied continuously high (1) for the entire proof run in the immediate-grant configuration.
+  inputs:
+  - int_gnt
+  use_for: V-BUS-8, COV-6
+  trust: high
+  quote: If arbitration is not needed, int_gnt may be tied high, effectively making accesses immediate.
+  source: §3.2
+  witness: With int_gnt tied continuously to 1, both a read command and a write command issue immediate one-cycle int_read
+    and int_write strobes without waiting.
+- id: ENV-9
+  kind: precondition
+  rule: new_rx_data is asserted for at most one clock cycle per received byte and is never asserted in two consecutive clock
+    cycles.
+  inputs:
+  - new_rx_data
+  use_for: V-TXT-1, V-TXT-3, V-TXT-4, V-TXT-5, V-TXT-6, V-TXT-7, V-TXT-8, V-TXT-9, V-TXT-10, V-BIN-1, V-BIN-2, V-BIN-3, V-BIN-4,
+    V-BIN-5, V-BIN-6, V-BIN-7, V-BIN-8, V-BIN-9, V-E2E-1, V-E2E-2, V-E2E-3, V-E2E-4, V-CC-1, V-CC-2, V-CC-3, V-CC-4, V-CC-5,
+    V-CC-6, V-CC-7, V-CC-8, V-CC-9, V-CC-10, V-CC-11, V-CC-12, V-CC-14, V-CC-15, V-CC-16, V-CC-17, V-CC-18, V-CC-19, V-CC-20,
+    V-CC-21, V-CC-22, V-CC-24, V-CC-25, V-CC-26, V-CC-27, V-CC-28, V-CC-29, V-CC-30, V-CC-31, V-CC-32, V-CC-33, V-CC-34
+  trust: medium
+  quote: uart_rx uses ce_16 oversampling to reconstruct received bytes and pulse new_rx_data.
+  source: §3.3, §5.1, §6.4
+  witness: Two consecutive received bytes arrive separated by exactly one idle clock cycle (new_rx_data = 1, 0, 1).
+- id: ENV-10
+  kind: precondition
+  rule: new_rx_data is not asserted while int_req is asserted and int_gnt is deasserted, so each pending bus read or write
+    request is granted before the next received byte arrives.
+  inputs:
+  - new_rx_data
+  use_for: V-TXT-6, V-TXT-8, V-BIN-3, V-BIN-6, V-BIN-7, V-BIN-8, V-E2E-1, V-E2E-2, V-E2E-3, V-E2E-4, V-CC-4, V-CC-6, V-CC-7,
+    V-CC-8, V-CC-21, V-CC-32
+  trust: open
+  quote: ''
+  source: §3.2, §4.3.2, §5.2
+  witness: During a multi-byte binary WRITE, each payload byte raises int_req, receives int_gnt after one or more cycles,
+    and the next payload byte arrives via new_rx_data afterward.
+- id: ENV-11
+  kind: precondition
+  rule: new_rx_data is not asserted while tx_busy or new_tx_data is asserted, nor between receiving Byte 5 (length) of a binary
+    READ command and the deassertion of tx_busy after its final data or 0x5A ACK byte.
+  inputs:
+  - new_rx_data
+  use_for: V-TXT-7, V-BIN-3, V-BIN-4, V-BIN-5, V-BIN-6, V-BIN-9, V-E2E-1, V-E2E-3, V-E2E-4, V-CC-6, V-CC-7, V-CC-8, V-CC-19,
+    V-CC-21, V-CC-33
+  trust: open
+  quote: ''
+  source: §4.2.1, §4.3.1, §5.3
+  witness: After a text READ or binary READ finishes transmitting its final byte and tx_busy falls to 0, a new command arrives
+    on rx_data with new_rx_data.
+- id: ENV-12
+  kind: precondition
+  rule: On Byte 2 of a binary command (the first rx_data byte received with new_rx_data after 0x00 in IDLE), command type
+    bits [5:4] are restricted to 00 (NOP), 01 (READ), or 10 (WRITE) and unused bits [7:6] and [3:2] are 0.
+  inputs:
+  - rx_data
+  - new_rx_data
+  use_for: V-BIN-1, V-BIN-2, V-BIN-3, V-BIN-4, V-BIN-5, V-BIN-6, V-BIN-7, V-BIN-8, V-BIN-9, V-E2E-3, V-E2E-4, V-CC-4, V-CC-6,
+    V-CC-7, V-CC-8, V-CC-19, V-CC-21, V-CC-32
+  trust: medium
+  quote: Binary commands are distinguished by an initial zero byte (0x00) while in idle.
+  source: §4.3
+  witness: Binary NOP, READ, and WRITE frames exercising both auto-increment settings (bit [1]) and both ACK settings (bit
+    [0]) are all reachable.
+- id: ENV-13
+  kind: precondition
+  rule: 'Text commands under test use valid field ordering and widths: text READ sends R or r, one or more spaces/tabs (0x20/0x09),
+    1 to 4 ASCII hex digits, and CR or LF (0x0D/0x0A); text WRITE sends W or w, a space/tab, 1 to 2 ASCII hex digits, a space/tab,
+    1 to 4 ASCII hex digits, and CR or LF, with no leading or trailing whitespace.'
+  inputs:
+  - rx_data
+  - new_rx_data
+  use_for: V-TXT-6, V-TXT-7, V-TXT-8, V-TXT-9, V-E2E-1, V-E2E-2, V-CC-33
+  trust: medium
+  quote: Text commands must follow required field ordering and delimiter rules; malformed lines are ignored until EOL.
+  source: '§4.2, §4.2.1, §4.2.2, §8; US-ASCII (ANSI X3.4); structure: addr_param, 16 bits; structure: data_param, 8 bits'
+  witness: Text READ and WRITE commands using R, r, W, w, mixed-case hex digits, space and tab delimiters, and CR and LF terminators
+    are all reachable.
+- id: ENV-14
+  kind: precondition
+  rule: For auto-increment-enabled binary READ or WRITE commands (Byte 2 bit [1] = 0), the received 16-bit starting address
+    {Byte 3, Byte 4} and transfer length N (N = 256 when Byte 5 = 0, else Byte 5) on rx_data with new_rx_data satisfy {Byte
+    3, Byte 4} + (N - 1) <= 0xFFFF.
+  inputs:
+  - rx_data
+  - new_rx_data
+  use_for: V-BIN-7, V-E2E-3, V-E2E-4, V-CC-4
+  trust: open
+  quote: ''
+  source: '§1, §3.1, §4.3, §5.2; structure: int_address, 16 bits'
+  witness: A 256-byte (length = 0) auto-incrementing binary READ or WRITE starting at 0xFF00 reaches address 0xFFFF on its
+    256th transfer.
+boundary:
+- id: B-1
+  item: uart_parser
+  kind: design
+  ports:
+  - clock
+  - reset
+  - rx_data
+  - new_rx_data
+  - tx_data
+  - new_tx_data
+  - tx_busy
+  - int_address
+  - int_wr_data
+  - int_write
+  - int_rd_data
+  - int_read
+  - int_req
+  - int_gnt
+  treatment: verified
+  note: 'Top-level verification target: text/binary UART protocol parser and internal bus transaction controller (no internal
+    submodules).'
+  source: §1, §5.1, §6.3
+- id: B-2
+  item: Global clock and reset source
+  kind: external
+  ports:
+  - clock
+  - reset
+  treatment: environment
+  note: Supplies global core clock and global asynchronous active-high reset to uart_parser.
+  source: §3.1, §6.1, §7
+- id: B-3
+  item: UART receiver (uart_rx in uart_top interface role as external front-end to uart_parser; outside uart_parser boundary)
+    - uart_rx
+  kind: external
+  ports:
+  - rx_data
+  - new_rx_data
+  treatment: environment
+  note: Reconstructs received serial bytes and pulses new_rx_data into uart_parser; never waits for or answers uart_parser
+    outputs.
+  source: §3.3, §5.1, §6.2, §6.4
+- id: B-4
+  item: UART transmitter (uart_tx in uart_top, outside uart_parser boundary) - uart_tx
+  kind: external
+  ports:
+  - tx_data
+  - new_tx_data
+  - tx_busy
+  treatment: model_needed
+  note: Consumes outgoing bytes on tx_data/new_tx_data and asserts/deasserts tx_busy; uart_parser waits for tx_busy falling
+    edge (tx_end_p) to sequence multi-byte TX responses and multi-byte binary reads.
+  source: §3.3, §5.1, §5.3, §6.2, §6.5
+- id: B-5
+  item: Internal bus arbiter
+  kind: external
+  ports:
+  - int_req
+  - int_gnt
+  treatment: model_needed
+  note: Responds to bus access requests on int_req by asserting int_gnt (or ties int_gnt high when arbitration is not needed);
+    uart_parser holds int_req pending until int_gnt is observed.
+  source: §3.1, §3.2, §6.1, §8
+- id: B-6
+  item: Internal bus target logic
+  kind: external
+  ports:
+  - int_address
+  - int_wr_data
+  - int_write
+  - int_read
+  - int_rd_data
+  treatment: free
+  note: Receives one-cycle int_read/int_write strobes with int_address and int_wr_data, and returns 8-bit int_rd_data sampled
+    unconditionally on the cycle after int_read; any 8-bit value 0x00..0xFF on int_rd_data in any cycle is legal.
+  source: §3.1, §3.2, §6.1
+input_coverage:
+- id: clock
+  driven_by: B-2
+  constrained_by:
+  - ENV-1
+  free_reason: ''
+- id: reset
+  driven_by: B-2
+  constrained_by:
+  - ENV-2
+  - ENV-3
+  free_reason: ''
+- id: rx_data
+  driven_by: B-3
+  constrained_by:
+  - ENV-12
+  - ENV-13
+  - ENV-14
+  free_reason: 'Unconstrained outside the valid-command preconditions (ENV-12, ENV-13, ENV-14): uart_parser samples rx_data
+    only when new_rx_data is asserted (§3.3, §5.1), and any 8-bit value 0x00..0xFF is legal in binary payload/address/length
+    bytes and in error-handling, illegal-input, and boundary checks.'
+- id: new_rx_data
+  driven_by: B-3
+  constrained_by:
+  - ENV-9
+  - ENV-10
+  - ENV-11
+  - ENV-12
+  - ENV-13
+  - ENV-14
+  free_reason: Unconstrained on checks outside the precondition sets (such as V-TXT-2, V-CC-1, V-CC-13, V-CC-16, V-CC-17,
+    V-CC-20, V-CC-25, and reset checks) so back-to-back arrivals and RX bytes overlapping pending bus requests or TX activity
+    remain reachable.
+- id: tx_busy
+  driven_by: B-4
+  constrained_by:
+  - ENV-4
+  - ENV-6
+  free_reason: ''
+- id: int_rd_data
+  driven_by: B-6
+  constrained_by: []
+  free_reason: uart_parser samples int_rd_data only on the clock cycle immediately following int_read assertion (§3.2), and
+    any 8-bit read data value 0x00..0xFF returned by target logic is legal in any cycle.
+- id: int_gnt
+  driven_by: B-5
+  constrained_by:
+  - ENV-5
+  - ENV-8
+  free_reason: For safety checks in the arbitrated configuration, any 0/1 sequence on int_gnt is legal (immediate grant, multi-cycle
+    delay, continuous high per §3.2, or spurious grant while int_req is low per V-CC-29).
+run_settings:
+  graph1_extract_model: gemini-4-neon (thinking medium)
+  plan_model: gemini-4-neon (thinking medium)
+  max_tokens_per_prompt: '16000'
+  plans_per_signal: 6-12
+  estimated_cost_usd: ''
+  notes: ''
+done_when:
+- id: D1
+  criterion: Every check is covered by at least one Spec-true plan, or recorded as Spec-open with a question to the design
+    owner.
+- id: D2
+  criterion: Every Batch 1 target has plans; later batches are covered or deliberately deferred.
+- id: D3
+  criterion: No plan is labelled Leaked.
+- id: D4
+  criterion: Every plan names only allowed signals and states its trigger and its expected result.
+- id: D5
+  criterion: graph2_report.md shows no RTL logic attributes, and usage.json is archived with the run.

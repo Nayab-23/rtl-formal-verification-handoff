@@ -1,0 +1,77 @@
+slang 12.2.0
+Top: i2c
+Bound checker: i2c.sva_checker
+Errors: 0
+in file included from corner_case_pipeline_rerun_2026-12-14/apb_to_i2c/sva/checker.sv:207:
+corner_case_pipeline_rerun_2026-12-14/apb_to_i2c/sva/assumptions.svh:18:5: warning: sequence can never be matched [-Wseq-no-match]
+    ONE_RESET && PRESETn |=> PRESETn);
+    ^~~~~~~~~~~~~~~~~~~~
+corner_case_pipeline_rerun_2026-12-14/apb_to_i2c/sva/assumptions.svh:18:5: note: expression is always false
+    ONE_RESET && PRESETn |=> PRESETn);
+    ^~~~~~~~~~~~~~~~~~~~
+corner_case_pipeline_rerun_2026-12-14/apb_to_i2c/sva/assumptions.svh:24:5: warning: sequence can never be matched [-Wseq-no-match]
+    LEGAL_APB && !PSELx |-> !PENABLE);
+    ^~~~~~~~~~~~~~~~~~~
+corner_case_pipeline_rerun_2026-12-14/apb_to_i2c/sva/assumptions.svh:24:5: note: expression is always false
+    LEGAL_APB && !PSELx |-> !PENABLE);
+    ^~~~~~~~~~~~~~~~~~~
+corner_case_pipeline_rerun_2026-12-14/apb_to_i2c/sva/assumptions.svh:30:5: warning: sequence can never be matched [-Wseq-no-match]
+    LEGAL_APB && setup_phase |=> access_phase);
+    ^~~~~~~~~~~~~~~~~~~~~~~~
+corner_case_pipeline_rerun_2026-12-14/apb_to_i2c/sva/assumptions.svh:30:5: note: expression is always false
+    LEGAL_APB && setup_phase |=> access_phase);
+    ^~~~~~~~~~~~~~~~~~~~~~~~
+corner_case_pipeline_rerun_2026-12-14/apb_to_i2c/sva/assumptions.svh:36:5: warning: sequence can never be matched [-Wseq-no-match]
+    LEGAL_APB && accepted |=> !PENABLE);
+    ^~~~~~~~~~~~~~~~~~~~~
+corner_case_pipeline_rerun_2026-12-14/apb_to_i2c/sva/assumptions.svh:36:5: note: expression is always false
+    LEGAL_APB && accepted |=> !PENABLE);
+    ^~~~~~~~~~~~~~~~~~~~~
+corner_case_pipeline_rerun_2026-12-14/apb_to_i2c/sva/assumptions.svh:42:5: warning: sequence can never be matched [-Wseq-no-match]
+    LEGAL_APB && $rose(PRESETn) |-> !PENABLE);
+    ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+corner_case_pipeline_rerun_2026-12-14/apb_to_i2c/sva/assumptions.svh:42:5: note: expression is always false
+    LEGAL_APB && $rose(PRESETn) |-> !PENABLE);
+    ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+corner_case_pipeline_rerun_2026-12-14/apb_to_i2c/sva/assumptions.svh:48:5: warning: sequence can never be matched [-Wseq-no-match]
+    LEGAL_APB && setup_phase |=> $stable({PADDR,PWRITE,PWDATA}));
+    ^~~~~~~~~~~~~~~~~~~~~~~~
+corner_case_pipeline_rerun_2026-12-14/apb_to_i2c/sva/assumptions.svh:48:5: note: expression is always false
+    LEGAL_APB && setup_phase |=> $stable({PADDR,PWRITE,PWDATA}));
+    ^~~~~~~~~~~~~~~~~~~~~~~~
+corner_case_pipeline_rerun_2026-12-14/apb_to_i2c/sva/assumptions.svh:54:5: warning: sequence can never be matched [-Wseq-no-match]
+    LEGAL_APB && access_phase && !PREADY |=> access_phase && $stable({PADDR,PWRITE,PWDATA}));
+    ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+corner_case_pipeline_rerun_2026-12-14/apb_to_i2c/sva/assumptions.svh:54:5: note: expression is always false
+    LEGAL_APB && access_phase && !PREADY |=> access_phase && $stable({PADDR,PWRITE,PWDATA}));
+    ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+corner_case_pipeline_rerun_2026-12-14/apb_to_i2c/sva/assumptions.svh:61:5: warning: sequence can never be matched [-Wseq-no-match]
+    TX_RUN && cfg_write |-> PWDATA[1:0] == 2);
+    ^~~~~~~~~~~~~~~~~~~
+corner_case_pipeline_rerun_2026-12-14/apb_to_i2c/sva/assumptions.svh:61:5: note: expression is always false
+    TX_RUN && cfg_write |-> PWDATA[1:0] == 2);
+    ^~~~~~~~~~~~~~~~~~~
+corner_case_pipeline_rerun_2026-12-14/apb_to_i2c/sva/assumptions.svh:68:5: warning: sequence can never be matched [-Wseq-no-match]
+    RX_RUN && cfg_write |-> PWDATA[1:0] == 1);
+    ^~~~~~~~~~~~~~~~~~~
+corner_case_pipeline_rerun_2026-12-14/apb_to_i2c/sva/assumptions.svh:68:5: note: expression is always false
+    RX_RUN && cfg_write |-> PWDATA[1:0] == 1);
+    ^~~~~~~~~~~~~~~~~~~
+corner_case_pipeline_rerun_2026-12-14/apb_to_i2c/sva/assumptions.svh:75:5: warning: sequence can never be matched [-Wseq-no-match]
+    OPERATING_TIMING && cfg_write |-> PWDATA[13:2] != 0);
+    ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+corner_case_pipeline_rerun_2026-12-14/apb_to_i2c/sva/assumptions.svh:75:5: note: expression is always false
+    OPERATING_TIMING && cfg_write |-> PWDATA[13:2] != 0);
+    ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+corner_case_pipeline_rerun_2026-12-14/apb_to_i2c/sva/assumptions.svh:81:5: warning: sequence can never be matched [-Wseq-no-match]
+    FIFO_ISOLATED && PSELx |-> legal);
+    ^~~~~~~~~~~~~~~~~~~~~~
+corner_case_pipeline_rerun_2026-12-14/apb_to_i2c/sva/assumptions.svh:81:5: note: expression is always false
+    FIFO_ISOLATED && PSELx |-> legal);
+    ^~~~~~~~~~~~~~~~~~~~~~
+corner_case_pipeline_rerun_2026-12-14/apb_to_i2c/sva/assumptions.svh:87:5: warning: sequence can never be matched [-Wseq-no-match]
+    NO_EMPTY_READ && INT_RX |-> !(PSELx && rx_addr));
+    ^~~~~~~~~~~~~~~~~~~~~~~
+corner_case_pipeline_rerun_2026-12-14/apb_to_i2c/sva/assumptions.svh:87:5: note: expression is always false
+    NO_EMPTY_READ && INT_RX |-> !(PSELx && rx_addr));
+    ^~~~~~~~~~~~~~~~~~~~~~~

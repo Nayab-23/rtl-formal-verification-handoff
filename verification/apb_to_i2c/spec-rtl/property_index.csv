@@ -1,0 +1,665 @@
+property,check ID,kind,category,MM ID,open questions,source,note,expression
+a_V_MM_1_P151,V-MM-1,assert,mismatches,MM-1,,"§4.1, §4.3, §4.4; MM-1",,ready_to_transmit && !rx_active |=> tx_start && !rx_active
+act_a_V_MM_1_P151,V-MM-1,activation,covers,MM-1,,"§4.1, §4.3, §4.4; MM-1",,ready_to_transmit && !rx_active
+a_V_MM_1_P151_2,V-MM-1,assert,mismatches,MM-1,,"§4.1, §4.3, §4.4; MM-1",,mode == 1 && !tx_active |=> !tx_active
+act_a_V_MM_1_P151_2,V-MM-1,activation,covers,MM-1,,"§4.1, §4.3, §4.4; MM-1",,mode == 1 && !tx_active
+a_V_MM_2_P36,V-MM-2,assert,mismatches,MM-2,open Vplan wording,"§4.2, §6.3, §8; MM-2",Uses the RX STOP marker and checks push and APB ordering fragments. Exact independent peer framing requires a resolved line model.,mode == 1 && $rose(core_state_rx == STOP) && !rx_f_full |-> strong(rx_push_valid[->1] ##1 !INT_RX)
+act_a_V_MM_2_P36,V-MM-2,activation,covers,MM-2,open Vplan wording,"§4.2, §6.3, §8; MM-2",Uses the RX STOP marker and checks push and APB ordering fragments. Exact independent peer framing requires a resolved line model.,mode == 1 && $rose(core_state_rx == STOP) && !rx_f_full
+a_V_MM_2_P36_2,V-MM-2,assert,mismatches,MM-2,open Vplan wording,"§4.2, §6.3, §8; MM-2",Uses the RX STOP marker and checks push and APB ordering fragments. Exact independent peer framing requires a resolved line model.,rx_pop_valid |-> rx_ordered && PRDATA == rx_data_out
+act_a_V_MM_2_P36_2,V-MM-2,activation,covers,MM-2,open Vplan wording,"§4.2, §6.3, §8; MM-2",Uses the RX STOP marker and checks push and APB ordering fragments. Exact independent peer framing requires a resolved line model.,rx_pop_valid
+a_V_MM_3_P600,V-MM-3,assert,mismatches,MM-3,,"§4.4, §5.4; MM-3",Diagnostic antecedent follows the RX FSM regardless of mode so the mode swap cannot conceal a secondary defect.,core_state_rx == DELAY_BYTES && core_count_rx == 1 && core_count_receive_data == divisor |=> core_count_rx == 2
+act_a_V_MM_3_P600,V-MM-3,activation,covers,MM-3,,"§4.4, §5.4; MM-3",Diagnostic antecedent follows the RX FSM regardless of mode so the mode swap cannot conceal a secondary defect.,core_state_rx == DELAY_BYTES && core_count_rx == 1 && core_count_receive_data == divisor
+a_V_MM_4_P152,V-MM-4,assert,mismatches,MM-4,Q3,§4.4; MM-4,,core_state_rx == ACK_D1 && core_count_receive_data != divisor |-> next_rx == ACK_D1
+act_a_V_MM_4_P152,V-MM-4,activation,covers,MM-4,Q3,§4.4; MM-4,,core_state_rx == ACK_D1 && core_count_receive_data != divisor
+a_V_MM_5_P602,V-MM-5,assert,mismatches,MM-5,Q4,§4.4; MM-5,The consequence checks recovery state and counters. The existence of a dedicated RTL case arm is a structural review.,"core_state_rx == NACK && $rose(core_state_rx == NACK) |-> strong(((core_state_rx inside {STOP,IDLE}) && core_count_receive_data == 0 && core_count_rx == 0)[->1])"
+act_a_V_MM_5_P602,V-MM-5,activation,covers,MM-5,Q4,§4.4; MM-5,The consequence checks recovery state and counters. The existence of a dedicated RTL case arm is a structural review.,core_state_rx == NACK && $rose(core_state_rx == NACK)
+a_V_MM_6_P199,V-MM-6,assert,mismatches,MM-6,Q4,"§4.4, §5.4; MM-6",SCL-high ACK candidate with divisor alignment. Peer SDA drive ownership is not observable at the resolved wire.,rx_ack && SCL && core_count_receive_data == divisor |=> core_RESPONSE == $past(SDA)
+act_a_V_MM_6_P199,V-MM-6,activation,covers,MM-6,Q4,"§4.4, §5.4; MM-6",SCL-high ACK candidate with divisor alignment. Peer SDA drive ownership is not observable at the resolved wire.,rx_ack && SCL && core_count_receive_data == divisor
+a_V_MM_7_P417,V-MM-7,assert,mismatches,MM-7,"Q5,Q13",§4.3; MM-7,,"core_state_tx == NACK && next_tx inside {6'd2,6'd11,6'd20,6'd29} |=> core_count_send_data == 0"
+act_a_V_MM_7_P417,V-MM-7,activation,covers,MM-7,"Q5,Q13",§4.3; MM-7,,"core_state_tx == NACK && next_tx inside {6'd2,6'd11,6'd20,6'd29}"
+a_V_MM_7_P417_2,V-MM-7,assert,mismatches,MM-7,"Q5,Q13",§4.3; MM-7,,core_state_tx == NACK && next_tx == 6'd2 |=> tx_sda == $past(TX_DATA_OUT[7])
+act_a_V_MM_7_P417_2,V-MM-7,activation,covers,MM-7,"Q5,Q13",§4.3; MM-7,,core_state_tx == NACK && next_tx == 6'd2
+a_V_MM_7_P417_3,V-MM-7,assert,mismatches,MM-7,"Q5,Q13",§4.3; MM-7,,core_state_tx == NACK && next_tx == 6'd11 |=> tx_sda == $past(TX_DATA_OUT[15])
+act_a_V_MM_7_P417_3,V-MM-7,activation,covers,MM-7,"Q5,Q13",§4.3; MM-7,,core_state_tx == NACK && next_tx == 6'd11
+a_V_MM_7_P417_4,V-MM-7,assert,mismatches,MM-7,"Q5,Q13",§4.3; MM-7,,core_state_tx == NACK && next_tx == 6'd20 |=> tx_sda == $past(TX_DATA_OUT[23])
+act_a_V_MM_7_P417_4,V-MM-7,activation,covers,MM-7,"Q5,Q13",§4.3; MM-7,,core_state_tx == NACK && next_tx == 6'd20
+a_V_MM_7_P417_5,V-MM-7,assert,mismatches,MM-7,"Q5,Q13",§4.3; MM-7,,core_state_tx == NACK && next_tx == 6'd29 |=> tx_sda == $past(TX_DATA_OUT[31])
+act_a_V_MM_7_P417_5,V-MM-7,activation,covers,MM-7,"Q5,Q13",§4.3; MM-7,,core_state_tx == NACK && next_tx == 6'd29
+a_V_MM_8_P8,V-MM-8,assert,mismatches,MM-8,Q5,§4.3; MM-8,Checks externally visible restart. Independence from the RX timer is a structural finding or a relational check.,divisor != 0 && $rose(core_state_tx == NACK) |-> strong((core_state_tx == NACK)[*0:$] ##1 (bus_start && core_state_tx == NACK))
+act_a_V_MM_8_P8,V-MM-8,activation,covers,MM-8,Q5,§4.3; MM-8,Checks externally visible restart. Independence from the RX timer is a structural finding or a relational check.,divisor != 0 && $rose(core_state_tx == NACK)
+a_V_MM_9_P200,V-MM-9,assert,mismatches,MM-9,,§4.3; MM-9,,core_state_tx == ACK_D1 && tx_response_complete && core_RESPONSE |=> !TX_RD_EN
+act_a_V_MM_9_P200,V-MM-9,activation,covers,MM-9,,§4.3; MM-9,,core_state_tx == ACK_D1 && tx_response_complete && core_RESPONSE
+a_V_MM_9_P200_2,V-MM-9,assert,mismatches,MM-9,,§4.3; MM-9,,core_state_tx == ACK_D1 && tx_response_complete && core_RESPONSE && !TX_RD_EN |=> $stable(tx_rd_ptr)
+act_a_V_MM_9_P200_2,V-MM-9,activation,covers,MM-9,,§4.3; MM-9,,core_state_tx == ACK_D1 && tx_response_complete && core_RESPONSE && !TX_RD_EN
+a_V_MM_10_P153,V-MM-10,assert,mismatches,MM-10,Q12,"§4.1, §5.4; MM-10",Candidate uses a widened twice-divisor threshold. Exact retry timing is open; the expression-width risk is independent.,"core_state_tx == NACK && divisor >= 12'd2048 && {2'b0,core_count_send_data} < retry_ticks |=> core_state_tx == NACK"
+act_a_V_MM_10_P153,V-MM-10,activation,covers,MM-10,Q12,"§4.1, §5.4; MM-10",Candidate uses a widened twice-divisor threshold. Exact retry timing is open; the expression-width risk is independent.,"core_state_tx == NACK && divisor >= 12'd2048 && {2'b0,core_count_send_data} < retry_ticks"
+a_V_MM_11_P9,V-MM-11,assert,mismatches,MM-11,Q6,"§3, §4.3, §4.4, §5.4, I2C-bus Specification (UM10204); MM-11",Four-state pin-release candidate. VC Formal may abstract Z and resolved peer drive; verify the continuous drivers structurally.,mode == 2 && tx_ack |-> SDA === 1'bz
+act_a_V_MM_11_P9,V-MM-11,activation,covers,MM-11,Q6,"§3, §4.3, §4.4, §5.4, I2C-bus Specification (UM10204); MM-11",Four-state pin-release candidate. VC Formal may abstract Z and resolved peer drive; verify the continuous drivers structurally.,mode == 2 && tx_ack
+a_V_MM_11_P9_2,V-MM-11,assert,mismatches,MM-11,Q6,"§3, §4.3, §4.4, §5.4, I2C-bus Specification (UM10204); MM-11",Four-state pin-release candidate. VC Formal may abstract Z and resolved peer drive; verify the continuous drivers structurally.,mode == 1 && !rx_ack |-> SDA === 1'bz && SCL === 1'bz
+act_a_V_MM_11_P9_2,V-MM-11,activation,covers,MM-11,Q6,"§3, §4.3, §4.4, §5.4, I2C-bus Specification (UM10204); MM-11",Four-state pin-release candidate. VC Formal may abstract Z and resolved peer drive; verify the continuous drivers structurally.,mode == 1 && !rx_ack
+a_V_MM_12_P710,V-MM-12,assert,mismatches,MM-12,Q7,§5.3; MM-12,"Functional idle-value candidate. Self-dependence is structural, and w_counter is unconsumed in the idle branch.",!tx_wr_en && !tx_rd_en |-> tx_next_count == tx_counter
+act_a_V_MM_12_P710,V-MM-12,activation,covers,MM-12,Q7,§5.3; MM-12,"Functional idle-value candidate. Self-dependence is structural, and w_counter is unconsumed in the idle branch.",!tx_wr_en && !tx_rd_en
+a_V_MM_12_P710_2,V-MM-12,assert,mismatches,MM-12,Q7,§5.3; MM-12,"Functional idle-value candidate. Self-dependence is structural, and w_counter is unconsumed in the idle branch.",!rx_wr_en && !rx_rd_en |-> rx_next_count == rx_counter
+act_a_V_MM_12_P710_2,V-MM-12,activation,covers,MM-12,Q7,§5.3; MM-12,"Functional idle-value candidate. Self-dependence is structural, and w_counter is unconsumed in the idle branch.",!rx_wr_en && !rx_rd_en
+a_V_MM_13_P279,V-MM-13,assert,mismatches,MM-13,Q7,"§5.3, FIFO Queue Semantics; MM-13",,tx_wr_en && tx_rd_en && tx_f_empty |=> tx_counter == $past(tx_counter) + 4'd1
+act_a_V_MM_13_P279,V-MM-13,activation,covers,MM-13,Q7,"§5.3, FIFO Queue Semantics; MM-13",,tx_wr_en && tx_rd_en && tx_f_empty
+a_V_MM_13_P279_2,V-MM-13,assert,mismatches,MM-13,Q7,"§5.3, FIFO Queue Semantics; MM-13",,tx_wr_en && tx_rd_en && tx_f_full |=> tx_counter == $past(tx_counter) - 4'd1
+act_a_V_MM_13_P279_2,V-MM-13,activation,covers,MM-13,Q7,"§5.3, FIFO Queue Semantics; MM-13",,tx_wr_en && tx_rd_en && tx_f_full
+a_V_MM_13_P279_3,V-MM-13,assert,mismatches,MM-13,Q7,"§5.3, FIFO Queue Semantics; MM-13",,rx_wr_en && rx_rd_en && rx_f_empty |=> rx_counter == $past(rx_counter) + 4'd1
+act_a_V_MM_13_P279_3,V-MM-13,activation,covers,MM-13,Q7,"§5.3, FIFO Queue Semantics; MM-13",,rx_wr_en && rx_rd_en && rx_f_empty
+a_V_MM_13_P279_4,V-MM-13,assert,mismatches,MM-13,Q7,"§5.3, FIFO Queue Semantics; MM-13",,rx_wr_en && rx_rd_en && rx_f_full |=> rx_counter == $past(rx_counter) - 4'd1
+act_a_V_MM_13_P279_4,V-MM-13,activation,covers,MM-13,Q7,"§5.3, FIFO Queue Semantics; MM-13",,rx_wr_en && rx_rd_en && rx_f_full
+a_V_MM_13_P279_5,V-MM-13,assert,mismatches,MM-13,Q7,"§5.3, FIFO Queue Semantics; MM-13",,tx_wr_en && tx_rd_en && !tx_f_empty && !tx_f_full |=> $stable(tx_counter)
+act_a_V_MM_13_P279_5,V-MM-13,activation,covers,MM-13,Q7,"§5.3, FIFO Queue Semantics; MM-13",,tx_wr_en && tx_rd_en && !tx_f_empty && !tx_f_full
+a_V_MM_13_P279_6,V-MM-13,assert,mismatches,MM-13,Q7,"§5.3, FIFO Queue Semantics; MM-13",,rx_wr_en && rx_rd_en && !rx_f_empty && !rx_f_full |=> $stable(rx_counter)
+act_a_V_MM_13_P279_6,V-MM-13,activation,covers,MM-13,Q7,"§5.3, FIFO Queue Semantics; MM-13",,rx_wr_en && rx_rd_en && !rx_f_empty && !rx_f_full
+a_V_MM_14_P458,V-MM-14,assert,mismatches,MM-14,Q11,"§4.1, §4.5, §6.3; MM-14",Advancing past 4095 exercises the programmed width under the candidate counting condition. Expiration at equality is open.,!tx_active && !SDA && !SCL && TIMEOUT_CONFIG >= 14'd4096 && core_count_timeout == 12'hfff |=> timeout_count == 14'd4096
+act_a_V_MM_14_P458,V-MM-14,activation,covers,MM-14,Q11,"§4.1, §4.5, §6.3; MM-14",Advancing past 4095 exercises the programmed width under the candidate counting condition. Expiration at equality is open.,!tx_active && !SDA && !SCL && TIMEOUT_CONFIG >= 14'd4096 && core_count_timeout == 12'hfff
+a_V_MM_15_P22,V-MM-15,assert,mismatches,MM-15,Q15,"§4.1, §4.5; MM-15",,"mode == 3 && !rx_active |=> !rx_active && $stable({core_count_receive_data,rx_sda,rx_scl})"
+act_a_V_MM_15_P22,V-MM-15,activation,covers,MM-15,Q15,"§4.1, §4.5; MM-15",,mode == 3 && !rx_active
+a_V_MM_16_P420,V-MM-16,assert,mismatches,MM-16,Q11,"§4.3, §4.5; MM-16",,!tx_active && tx_pending && timeout_count >= TIMEOUT_CONFIG |=> !tx_active && tx_sda && core_count_send_data == 0
+act_a_V_MM_16_P420,V-MM-16,activation,covers,MM-16,Q11,"§4.3, §4.5; MM-16",,!tx_active && tx_pending && timeout_count >= TIMEOUT_CONFIG
+a_V_MM_17_P24,V-MM-17,assert,mismatches,MM-17,Q16,"§4.4, I2C-bus Specification (UM10204); MM-17","Checks spec RX entry, plus a mode-independent diagnostic for unsolicited RX START before a bus START.",mode == 1 && !rx_active && (!bus_start || rx_f_full) |=> !rx_active
+act_a_V_MM_17_P24,V-MM-17,activation,covers,MM-17,Q16,"§4.4, I2C-bus Specification (UM10204); MM-17","Checks spec RX entry, plus a mode-independent diagnostic for unsolicited RX START before a bus START.",mode == 1 && !rx_active && (!bus_start || rx_f_full)
+a_V_MM_17_P24_2,V-MM-17,assert,mismatches,MM-17,Q16,"§4.4, I2C-bus Specification (UM10204); MM-17","Checks spec RX entry, plus a mode-independent diagnostic for unsolicited RX START before a bus START.",!rx_active && !bus_start |=> !rx_active
+act_a_V_MM_17_P24_2,V-MM-17,activation,covers,MM-17,Q16,"§4.4, I2C-bus Specification (UM10204); MM-17","Checks spec RX entry, plus a mode-independent diagnostic for unsolicited RX START before a bus START.",!rx_active && !bus_start
+a_V_MM_18_P218,V-MM-18,assert,mismatches,MM-18,Q16,§4.6; MM-18,Zero reset is an open candidate. Lack of a reset assignment is a structural fact.,!PRESETn |=> RX_DATA_IN == 0
+act_a_V_MM_18_P218,V-MM-18,activation,covers,MM-18,Q16,§4.6; MM-18,Zero reset is an open candidate. Lack of a reset assignment is a structural fact.,!PRESETn
+a_V_MM_19_P10,V-MM-19,assert,mismatches,MM-19,Q12,"§4.1, §5.4; MM-19",Exercises clock/STOP/receive-level progress under a small divisor. The supported divisor range and peer timing remain open.,divisor <= 3 && $rose(tx_start) |-> strong((tx_scl && tx_start)[->1])
+act_a_V_MM_19_P10,V-MM-19,activation,covers,MM-19,Q12,"§4.1, §5.4; MM-19",Exercises clock/STOP/receive-level progress under a small divisor. The supported divisor range and peer timing remain open.,divisor <= 3 && $rose(tx_start)
+a_V_MM_19_P10_2,V-MM-19,assert,mismatches,MM-19,Q12,"§4.1, §5.4; MM-19",Exercises clock/STOP/receive-level progress under a small divisor. The supported divisor range and peer timing remain open.,divisor <= 3 && $rose(tx_stop) |-> strong(bus_stop[->1])
+act_a_V_MM_19_P10_2,V-MM-19,activation,covers,MM-19,Q12,"§4.1, §5.4; MM-19",Exercises clock/STOP/receive-level progress under a small divisor. The supported divisor range and peer timing remain open.,divisor <= 3 && $rose(tx_stop)
+a_V_MM_19_P10_3,V-MM-19,assert,mismatches,MM-19,Q12,"§4.1, §5.4; MM-19",Exercises clock/STOP/receive-level progress under a small divisor. The supported divisor range and peer timing remain open.,divisor <= 3 && $rose(rx_bits) |-> s_eventually $rose(SCL)
+act_a_V_MM_19_P10_3,V-MM-19,activation,covers,MM-19,Q12,"§4.1, §5.4; MM-19",Exercises clock/STOP/receive-level progress under a small divisor. The supported divisor range and peer timing remain open.,divisor <= 3 && $rose(rx_bits)
+a_V_MM_20_P11,V-MM-20,assert,mismatches,MM-20,Q14,"§4.3, §5.4, I2C-bus Specification (UM10204); MM-20",,tx_ack && !tx_scl |=> $stable(core_RESPONSE)
+act_a_V_MM_20_P11,V-MM-20,activation,covers,MM-20,Q14,"§4.3, §5.4, I2C-bus Specification (UM10204); MM-20",,tx_ack && !tx_scl
+a_V_MM_20_P11_2,V-MM-20,assert,mismatches,MM-20,Q14,"§4.3, §5.4, I2C-bus Specification (UM10204); MM-20",,tx_ack && tx_scl |=> core_RESPONSE == $past(SDA)
+act_a_V_MM_20_P11_2,V-MM-20,activation,covers,MM-20,Q14,"§4.3, §5.4, I2C-bus Specification (UM10204); MM-20",,tx_ack && tx_scl
+a_V_MM_21_P76,V-MM-21,assert,mismatches,MM-21,Q10,"§3.1, §4.1; MM-21","Tests response consistency and no silent success. The unsupported-access policy, including a stall versus an error, remains open.","access_phase && !PWRITE && PADDR inside {32'h8,32'hc} |-> !PREADY || PSLVERR"
+act_a_V_MM_21_P76,V-MM-21,activation,covers,MM-21,Q10,"§3.1, §4.1; MM-21","Tests response consistency and no silent success. The unsupported-access policy, including a stall versus an error, remains open.","access_phase && !PWRITE && PADDR inside {32'h8,32'hc}"
+a_V_MM_21_P76_2,V-MM-21,assert,mismatches,MM-21,Q10,"§3.1, §4.1; MM-21","Tests response consistency and no silent success. The unsupported-access policy, including a stall versus an error, remains open.",access_phase && !legal && PREADY |-> PSLVERR
+act_a_V_MM_21_P76_2,V-MM-21,activation,covers,MM-21,Q10,"§3.1, §4.1; MM-21","Tests response consistency and no silent success. The unsupported-access policy, including a stall versus an error, remains open.",access_phase && !legal && PREADY
+a_V_MM_22_P220,V-MM-22,assert,mismatches,MM-22,Q13,"§4.3, §4.4, §8, I2C-bus Specification (UM10204); MM-22",MSB-first candidate. Uses the four 8-bit groups in packed-word order; bus bit map and sample alignment are open.,tx_bits && SCL |-> SDA == TX_DATA_OUT[tx_msb_index]
+act_a_V_MM_22_P220,V-MM-22,activation,covers,MM-22,Q13,"§4.3, §4.4, §8, I2C-bus Specification (UM10204); MM-22",MSB-first candidate. Uses the four 8-bit groups in packed-word order; bus bit map and sample alignment are open.,tx_bits && SCL
+a_V_MM_22_P220_2,V-MM-22,assert,mismatches,MM-22,Q13,"§4.3, §4.4, §8, I2C-bus Specification (UM10204); MM-22",MSB-first candidate. Uses the four 8-bit groups in packed-word order; bus bit map and sample alignment are open.,rx_bits && SCL && core_count_receive_data == divisor |=> RX_DATA_IN[$past(rx_msb_index)] == $past(SDA)
+act_a_V_MM_22_P220_2,V-MM-22,activation,covers,MM-22,Q13,"§4.3, §4.4, §8, I2C-bus Specification (UM10204); MM-22",MSB-first candidate. Uses the four 8-bit groups in packed-word order; bus bit map and sample alignment are open.,rx_bits && SCL && core_count_receive_data == divisor
+a_V_MM_23_P263,V-MM-23,assert,mismatches,MM-23,Q8,"§5.3, §8; MM-23",15-entry candidate from the plan; a nominal 16-entry memory does not by itself fix usable capacity.,tx_counter == 15 |-> tx_f_full
+act_a_V_MM_23_P263,V-MM-23,activation,covers,MM-23,Q8,"§5.3, §8; MM-23",15-entry candidate from the plan; a nominal 16-entry memory does not by itself fix usable capacity.,tx_counter == 15
+a_V_MM_23_P263_2,V-MM-23,assert,mismatches,MM-23,Q8,"§5.3, §8; MM-23",15-entry candidate from the plan; a nominal 16-entry memory does not by itself fix usable capacity.,rx_counter == 15 |-> rx_f_full
+act_a_V_MM_23_P263_2,V-MM-23,activation,covers,MM-23,Q8,"§5.3, §8; MM-23",15-entry candidate from the plan; a nominal 16-entry memory does not by itself fix usable capacity.,rx_counter == 15
+a_V_MM_24_P77,V-MM-24,assert,mismatches,MM-24,Q9,"§3.1, §5.3; MM-24",,access_phase && ((tx_addr && tx_f_full) || (rx_addr && rx_f_empty)) |-> !PREADY || PSLVERR
+act_a_V_MM_24_P77,V-MM-24,activation,covers,MM-24,Q9,"§3.1, §5.3; MM-24",,access_phase && ((tx_addr && tx_f_full) || (rx_addr && rx_f_empty))
+a_V_MM_25_P97,V-MM-25,assert,mismatches,MM-25,Q10,"§3.1, §8; MM-25",Error completion is an open policy candidate and uses strong eventuality with no invented latency.,"access_phase && !(PADDR inside {32'h0,32'h4,32'h8,32'hc}) |-> s_eventually (accepted && PSLVERR)"
+act_a_V_MM_25_P97,V-MM-25,activation,covers,MM-25,Q10,"§3.1, §8; MM-25",Error completion is an open policy candidate and uses strong eventuality with no invented latency.,"access_phase && !(PADDR inside {32'h0,32'h4,32'h8,32'hc})"
+a_V_MM_26_P341,V-MM-26,assert,mismatches,MM-26,Q6,"§3, §5.4; MM-26",,mode == 2 && tx_bits |-> SDA_ENABLE && SCL_ENABLE
+act_a_V_MM_26_P341,V-MM-26,activation,covers,MM-26,Q6,"§3, §5.4; MM-26",,mode == 2 && tx_bits
+a_V_MM_26_P341_2,V-MM-26,assert,mismatches,MM-26,Q6,"§3, §5.4; MM-26",,mode == 2 && tx_ack |-> !SDA_ENABLE
+act_a_V_MM_26_P341_2,V-MM-26,activation,covers,MM-26,Q6,"§3, §5.4; MM-26",,mode == 2 && tx_ack
+a_V_MM_26_P341_3,V-MM-26,assert,mismatches,MM-26,Q6,"§3, §5.4; MM-26",,mode == 1 && rx_bits |-> !SDA_ENABLE && !SCL_ENABLE
+act_a_V_MM_26_P341_3,V-MM-26,activation,covers,MM-26,Q6,"§3, §5.4; MM-26",,mode == 1 && rx_bits
+a_V_MM_27_P324,V-MM-27,assert,mismatches,MM-27,Q11,"§4.5, §5.4; MM-27",,!tx_active && !SDA && !SCL && timeout_count == TIMEOUT_CONFIG && TIMEOUT_CONFIG != 0 |=> $stable(core_count_timeout)
+act_a_V_MM_27_P324,V-MM-27,activation,covers,MM-27,Q11,"§4.5, §5.4; MM-27",,!tx_active && !SDA && !SCL && timeout_count == TIMEOUT_CONFIG && TIMEOUT_CONFIG != 0
+a_V_MM_28_P156,V-MM-28,assert,mismatches,MM-28,Q15,"§4.1, §4.3, §4.4; MM-28",Candidate defers new mode until frame end; immediate live reconfiguration is unresolved.,cfg_write && (tx_active || rx_active) |=> $stable(mode) until (!tx_active && !rx_active)
+act_a_V_MM_28_P156,V-MM-28,activation,covers,MM-28,Q15,"§4.1, §4.3, §4.4; MM-28",Candidate defers new mode until frame end; immediate live reconfiguration is unresolved.,cfg_write && (tx_active || rx_active)
+a_V_MM_29_P12,V-MM-29,assert,mismatches,MM-29,Q17,"§3.1, §4.6; MM-29",Bus-free high candidate and separately specified continuous PSLVERR. Generic APB qualification is superseded by the design specification.,!PRESETn |=> SDA && SCL
+act_a_V_MM_29_P12,V-MM-29,activation,covers,MM-29,Q17,"§3.1, §4.6; MM-29",Bus-free high candidate and separately specified continuous PSLVERR. Generic APB qualification is superseded by the design specification.,!PRESETn
+a_V_MM_29_P12_2,V-MM-29,assert,mismatches,MM-29,Q17,"§3.1, §4.6; MM-29",Bus-free high candidate and separately specified continuous PSLVERR. Generic APB qualification is superseded by the design specification.,mode == 3 |-> PSLVERR
+act_a_V_MM_29_P12_2,V-MM-29,activation,covers,MM-29,Q17,"§3.1, §4.6; MM-29",Bus-free high candidate and separately specified continuous PSLVERR. Generic APB qualification is superseded by the design specification.,mode == 3
+a_V_MM_30_P13,V-MM-30,assert,mismatches,MM-30,Q18,"§3.1, §5.2, §5.4; MM-30",,!tx_active && tx_f_empty |=> tx_sda && tx_scl && core_count_send_data == 0
+act_a_V_MM_30_P13,V-MM-30,activation,covers,MM-30,Q18,"§3.1, §5.2, §5.4; MM-30",,!tx_active && tx_f_empty
+a_V_MM_30_P13_2,V-MM-30,assert,mismatches,MM-30,Q18,"§3.1, §5.2, §5.4; MM-30",,core_state_tx > STOP |=> !tx_active && core_count_send_data == 0
+act_a_V_MM_30_P13_2,V-MM-30,activation,covers,MM-30,Q18,"§3.1, §5.2, §5.4; MM-30",,core_state_tx > STOP
+a_V_MM_30_P13_3,V-MM-30,assert,mismatches,MM-30,Q18,"§3.1, §5.2, §5.4; MM-30",,core_state_rx > STOP |=> !rx_active && core_count_receive_data == 0
+act_a_V_MM_30_P13_3,V-MM-30,activation,covers,MM-30,Q18,"§3.1, §5.2, §5.4; MM-30",,core_state_rx > STOP
+a_V_MM_31_P119,V-MM-31,assert,mismatches,MM-31,Q5,"§4.3, §4.5; MM-31",Candidate eventual STOP/error during persistent retry. The spec does not promise a retry limit or terminal error.,(tx_ack && core_RESPONSE) ##[1:$] (core_state_tx == NACK) ##[1:$] (tx_ack && core_RESPONSE) |-> s_eventually (tx_stop || PSLVERR)
+act_a_V_MM_31_P119,V-MM-31,activation,covers,MM-31,Q5,"§4.3, §4.5; MM-31",Candidate eventual STOP/error during persistent retry. The spec does not promise a retry limit or terminal error.,(tx_ack && core_RESPONSE) ##[1:$] (core_state_tx == NACK) ##[1:$] (tx_ack && core_RESPONSE)
+a_V_RST_1_P175,V-RST-1,assert,reset,,,"§4.6, §7",,RESET_N == !PRESETn && tx_reset == RESET_N && rx_reset == RESET_N
+a_V_RST_2_P126,V-RST-2,assert,reset,,,"§4.6, §7",,!PRESETn |=> REGISTER_CONFIG == 0 && TIMEOUT_CONFIG == 0
+act_a_V_RST_2_P126,V-RST-2,activation,covers,,,"§4.6, §7",,!PRESETn
+a_V_RST_3_P33,V-RST-3,assert,reset,,,"§4.6, §5.3, §7",,!PRESETn |=> fifo_tx_reset_ok && fifo_rx_reset_ok
+act_a_V_RST_3_P33,V-RST-3,activation,covers,,,"§4.6, §5.3, §7",,!PRESETn
+a_V_RST_4_P189,V-RST-4,assert,reset,,,"§4.6, §7",,"!PRESETn |=> !tx_active && !rx_active && !TX_RD_EN && !RX_WRITE_ENA && {core_count_send_data,core_count_receive_data,core_count_timeout,core_count_tx,core_count_rx} == 0"
+act_a_V_RST_4_P189,V-RST-4,activation,covers,,,"§4.6, §7",,!PRESETn
+a_V_RST_5_P127,V-RST-5,assert,reset,,,"§4.1, §4.6",,!saw_config |-> !tx_active && !rx_active && !TX_RD_EN && !RX_WRITE_ENA
+act_a_V_RST_5_P127,V-RST-5,activation,covers,,,"§4.1, §4.6",,!saw_config
+a_V_APB_1_P83,V-APB-1,assert,protocol,,,"§3.1, §5.2, AMBA APB Protocol Specification",,access_phase && legal |-> PREADY
+act_a_V_APB_1_P83,V-APB-1,activation,covers,,,"§3.1, §5.2, AMBA APB Protocol Specification",,access_phase && legal
+a_V_APB_2_P84,V-APB-2,assert,protocol,,,"§3.1, §5.2, AMBA APB Protocol Specification",,!access_phase |-> !PREADY && !TX_WRITE_ENA && !RX_RD_EN
+act_a_V_APB_2_P84,V-APB-2,activation,covers,,,"§3.1, §5.2, AMBA APB Protocol Specification",,!access_phase
+a_V_APB_2_P84_2,V-APB-2,assert,protocol,,,"§3.1, §5.2, AMBA APB Protocol Specification",,"!access_phase |=> $stable({REGISTER_CONFIG,TIMEOUT_CONFIG})"
+act_a_V_APB_2_P84_2,V-APB-2,activation,covers,,,"§3.1, §5.2, AMBA APB Protocol Specification",,!access_phase
+a_V_APB_3_P475,V-APB-3,assert,protocol,,,"§3.1, §4.1, §5.2",,TX_WRITE_ENA == (access_phase && tx_addr)
+a_V_APB_3_P475_2,V-APB-3,assert,protocol,,,"§3.1, §4.1, §5.2",,TX_WRITE_ENA |-> TX_DATA_IN == PWDATA && tx_data_in == PWDATA
+act_a_V_APB_3_P475_2,V-APB-3,activation,covers,,,"§3.1, §4.1, §5.2",,TX_WRITE_ENA
+a_V_APB_4_P63,V-APB-4,assert,protocol,,,"§3.1, §4.1, §4.2, §5.2",,RX_RD_EN == (access_phase && rx_addr)
+a_V_APB_4_P63_2,V-APB-4,assert,protocol,,,"§3.1, §4.1, §4.2, §5.2",,RX_RD_EN |-> PRDATA == RX_DATA_OUT && PRDATA == rx_data_out
+act_a_V_APB_4_P63_2,V-APB-4,activation,covers,,,"§3.1, §4.1, §4.2, §5.2",,RX_RD_EN
+a_V_APB_5_P85,V-APB-5,assert,protocol,,,"§3.1, §4.1, §5.2, AMBA APB Protocol Specification",,cfg_write |=> REGISTER_CONFIG == $past(PWDATA[13:0])
+act_a_V_APB_5_P85,V-APB-5,activation,covers,,,"§3.1, §4.1, §5.2, AMBA APB Protocol Specification",,cfg_write
+a_V_APB_5_P85_2,V-APB-5,assert,protocol,,,"§3.1, §4.1, §5.2, AMBA APB Protocol Specification",,!cfg_write |=> $stable(REGISTER_CONFIG)
+act_a_V_APB_5_P85_2,V-APB-5,activation,covers,,,"§3.1, §4.1, §5.2, AMBA APB Protocol Specification",,!cfg_write
+a_V_APB_6_P86,V-APB-6,assert,protocol,,,"§3.1, §4.1, §5.2, AMBA APB Protocol Specification",,timeout_write |=> TIMEOUT_CONFIG == $past(PWDATA[13:0])
+act_a_V_APB_6_P86,V-APB-6,activation,covers,,,"§3.1, §4.1, §5.2, AMBA APB Protocol Specification",,timeout_write
+a_V_APB_6_P86_2,V-APB-6,assert,protocol,,,"§3.1, §4.1, §5.2, AMBA APB Protocol Specification",,!timeout_write |=> $stable(TIMEOUT_CONFIG)
+act_a_V_APB_6_P86_2,V-APB-6,activation,covers,,,"§3.1, §4.1, §5.2, AMBA APB Protocol Specification",,!timeout_write
+a_V_APB_7_P64,V-APB-7,assert,safety,,,"§3, §3.1, §5.2",,PRDATA == apb_READ_DATA_ON_RX && PRDATA == RX_DATA_OUT && RX_DATA_OUT == rx_data_out
+a_V_APB_8_P107,V-APB-8,assert,safety,,,"§3, §3.1, §4.1, §4.5, §5.2, §8",,PSLVERR == error && error == core_ERROR && core_ERROR == (mode == 3)
+a_V_APB_9_P34,V-APB-9,assert,safety,,,"§3, §3.1, §4.5, §5.2, §8",,INT_TX == tx_empty && tx_empty == core_TX_EMPTY && core_TX_EMPTY == tx_f_empty && INT_RX == rx_empty && rx_empty == core_RX_EMPTY && core_RX_EMPTY == rx_f_empty
+a_V_APB_10_P87,V-APB-10,assert,protocol,,,"§3.1, §4.1",,(cfg_write || timeout_write) |-> !TX_WRITE_ENA && !RX_RD_EN
+act_a_V_APB_10_P87,V-APB-10,activation,covers,,,"§3.1, §4.1",,(cfg_write || timeout_write)
+a_V_APB_10_P87_2,V-APB-10,assert,protocol,,,"§3.1, §4.1",,cfg_write |=> $stable(TIMEOUT_CONFIG)
+act_a_V_APB_10_P87_2,V-APB-10,activation,covers,,,"§3.1, §4.1",,cfg_write
+a_V_APB_10_P87_3,V-APB-10,assert,protocol,,,"§3.1, §4.1",,timeout_write |=> $stable(REGISTER_CONFIG)
+act_a_V_APB_10_P87_3,V-APB-10,activation,covers,,,"§3.1, §4.1",,timeout_write
+a_V_FIFO_1_P241,V-FIFO-1,assert,fifo,,,"§5.3, §6.2",,tx_f_empty == (tx_counter == 0) && rx_f_empty == (rx_counter == 0)
+a_V_FIFO_2_P255,V-FIFO-2,assert,fifo,,,"§5.3, §8",,tx_f_full == (tx_counter == 15) && rx_f_full == (rx_counter == 15)
+a_V_FIFO_3_P209,V-FIFO-3,assert,fifo,,,"§5.3, §6.2, FIFO Queue Semantics",,"tx_push_valid && !tx_rd_en |=> tx_wr_ptr == $past(tx_wr_ptr) + 4'd1 && tx_counter == $past(tx_counter) + 4'd1 && tx_mem[{$past(tx_wr_ptr),5'b0} +: 32] == $past(tx_data_in)"
+act_a_V_FIFO_3_P209,V-FIFO-3,activation,covers,,,"§5.3, §6.2, FIFO Queue Semantics",,tx_push_valid && !tx_rd_en
+a_V_FIFO_3_P209_2,V-FIFO-3,assert,fifo,,,"§5.3, §6.2, FIFO Queue Semantics",,"tx_wr_en && !tx_rd_en && tx_f_full |=> $stable({tx_wr_ptr,tx_mem,tx_counter})"
+act_a_V_FIFO_3_P209_2,V-FIFO-3,activation,covers,,,"§5.3, §6.2, FIFO Queue Semantics",,tx_wr_en && !tx_rd_en && tx_f_full
+a_V_FIFO_3_P209_3,V-FIFO-3,assert,fifo,,,"§5.3, §6.2, FIFO Queue Semantics",,"rx_push_valid && !rx_rd_en |=> rx_wr_ptr == $past(rx_wr_ptr) + 4'd1 && rx_counter == $past(rx_counter) + 4'd1 && rx_mem[{$past(rx_wr_ptr),5'b0} +: 32] == $past(rx_data_in)"
+act_a_V_FIFO_3_P209_3,V-FIFO-3,activation,covers,,,"§5.3, §6.2, FIFO Queue Semantics",,rx_push_valid && !rx_rd_en
+a_V_FIFO_3_P209_4,V-FIFO-3,assert,fifo,,,"§5.3, §6.2, FIFO Queue Semantics",,"rx_wr_en && !rx_rd_en && rx_f_full |=> $stable({rx_wr_ptr,rx_mem,rx_counter})"
+act_a_V_FIFO_3_P209_4,V-FIFO-3,activation,covers,,,"§5.3, §6.2, FIFO Queue Semantics",,rx_wr_en && !rx_rd_en && rx_f_full
+a_V_FIFO_4_P242,V-FIFO-4,assert,fifo,,,"§5.3, §6.2, FIFO Queue Semantics",,tx_pop_valid && !tx_wr_en |=> tx_rd_ptr == $past(tx_rd_ptr) + 4'd1 && tx_counter == $past(tx_counter) - 4'd1
+act_a_V_FIFO_4_P242,V-FIFO-4,activation,covers,,,"§5.3, §6.2, FIFO Queue Semantics",,tx_pop_valid && !tx_wr_en
+a_V_FIFO_4_P242_2,V-FIFO-4,assert,fifo,,,"§5.3, §6.2, FIFO Queue Semantics",,"tx_rd_en && !tx_wr_en && tx_f_empty |=> $stable({tx_rd_ptr,tx_counter})"
+act_a_V_FIFO_4_P242_2,V-FIFO-4,activation,covers,,,"§5.3, §6.2, FIFO Queue Semantics",,tx_rd_en && !tx_wr_en && tx_f_empty
+a_V_FIFO_4_P242_3,V-FIFO-4,assert,fifo,,,"§5.3, §6.2, FIFO Queue Semantics",,rx_pop_valid && !rx_wr_en |=> rx_rd_ptr == $past(rx_rd_ptr) + 4'd1 && rx_counter == $past(rx_counter) - 4'd1
+act_a_V_FIFO_4_P242_3,V-FIFO-4,activation,covers,,,"§5.3, §6.2, FIFO Queue Semantics",,rx_pop_valid && !rx_wr_en
+a_V_FIFO_4_P242_4,V-FIFO-4,assert,fifo,,,"§5.3, §6.2, FIFO Queue Semantics",,"rx_rd_en && !rx_wr_en && rx_f_empty |=> $stable({rx_rd_ptr,rx_counter})"
+act_a_V_FIFO_4_P242_4,V-FIFO-4,activation,covers,,,"§5.3, §6.2, FIFO Queue Semantics",,rx_rd_en && !rx_wr_en && rx_f_empty
+a_V_FIFO_5_P229,V-FIFO-5,assert,fifo,,,"§5.3, §6.2, FIFO Queue Semantics",,"tx_data_out == tx_mem[{tx_rd_ptr,5'b0} +: 32] && rx_data_out == rx_mem[{rx_rd_ptr,5'b0} +: 32]"
+a_V_FIFO_5_P229_2,V-FIFO-5,assert,fifo,,,"§5.3, §6.2, FIFO Queue Semantics",,tx_pop_valid |-> tx_ordered
+act_a_V_FIFO_5_P229_2,V-FIFO-5,activation,covers,,,"§5.3, §6.2, FIFO Queue Semantics",,tx_pop_valid
+a_V_FIFO_5_P229_3,V-FIFO-5,assert,fifo,,,"§5.3, §6.2, FIFO Queue Semantics",,rx_pop_valid |-> rx_ordered
+act_a_V_FIFO_5_P229_3,V-FIFO-5,activation,covers,,,"§5.3, §6.2, FIFO Queue Semantics",,rx_pop_valid
+a_V_FIFO_6_P694,V-FIFO-6,assert,fifo,,,"§5.3, FIFO Queue Semantics",,tx_counter == tx_distance && rx_counter == rx_distance
+a_V_TX_1_P132,V-TX-1,assert,protocol,,,"§4.1, §4.3, §4.5",,mode != 2 && !tx_active |=> !tx_start
+act_a_V_TX_1_P132,V-TX-1,activation,covers,,,"§4.1, §4.3, §4.5",,mode != 2 && !tx_active
+a_V_TX_2_P133,V-TX-2,assert,protocol,,,"§4.1, §4.3, §4.5",,ready_to_transmit |=> tx_start
+act_a_V_TX_2_P133,V-TX-2,activation,covers,,,"§4.1, §4.3, §4.5",,ready_to_transmit
+a_V_TX_3_P134,V-TX-3,assert,protocol,,,"§4.3, §5.4",,$rose(tx_start) |-> strong(tx_phases ##[1:$] !tx_active)
+act_a_V_TX_3_P134,V-TX-3,activation,covers,,,"§4.3, §5.4",,$rose(tx_start)
+a_V_TX_3_P134_2,V-TX-3,assert,protocol,,,"§4.3, §5.4",,tx_bits && core_count_send_data != divisor |=> $stable(core_state_tx)
+act_a_V_TX_3_P134_2,V-TX-3,activation,covers,,,"§4.3, §5.4",,tx_bits && core_count_send_data != divisor
+a_V_TX_4_P1,V-TX-4,assert,protocol,,,"§4.3, I2C-bus Specification (UM10204) (I2C2) (§4.3, I2C-bus Specification (UM10204))",,mode == 2 && $rose(tx_start) |-> strong(tx_start[*0:$] ##1 bus_start)
+act_a_V_TX_4_P1,V-TX-4,activation,covers,,,"§4.3, I2C-bus Specification (UM10204) (I2C2) (§4.3, I2C-bus Specification (UM10204))",,mode == 2 && $rose(tx_start)
+a_V_TX_4_P1_2,V-TX-4,assert,protocol,,,"§4.3, I2C-bus Specification (UM10204) (I2C2) (§4.3, I2C-bus Specification (UM10204))",,mode == 2 && $rose(tx_stop) |-> strong(tx_stop[*0:$] ##1 bus_stop)
+act_a_V_TX_4_P1_2,V-TX-4,activation,covers,,,"§4.3, I2C-bus Specification (UM10204) (I2C2) (§4.3, I2C-bus Specification (UM10204))",,mode == 2 && $rose(tx_stop)
+a_V_TX_5_P2,V-TX-5,assert,protocol,,,"§4.3, I2C-bus Specification (UM10204) (I2C3) (§4.3, I2C-bus Specification (UM10204))",,mode == 2 && tx_bits && SCL && $past(SCL) |-> $stable(SDA)
+act_a_V_TX_5_P2,V-TX-5,activation,covers,,,"§4.3, I2C-bus Specification (UM10204) (I2C3) (§4.3, I2C-bus Specification (UM10204))",,mode == 2 && tx_bits && SCL && $past(SCL)
+a_V_TX_6_P3,V-TX-6,assert,protocol,,,"§4.3, §5.4, I2C-bus Specification (UM10204) (I2C1, I2C5) (§4.3, §5.4, I2C-bus Specification (UM10204))",,mode == 2 && tx_ack && SCL |=> core_RESPONSE == $past(SDA)
+act_a_V_TX_6_P3,V-TX-6,activation,covers,,,"§4.3, §5.4, I2C-bus Specification (UM10204) (I2C1, I2C5) (§4.3, §5.4, I2C-bus Specification (UM10204))",,mode == 2 && tx_ack && SCL
+a_V_TX_7_P191,V-TX-7,assert,protocol,,,"§4.3, §5.4",,tx_response_complete && core_RESPONSE |=> core_state_tx == NACK
+act_a_V_TX_7_P191,V-TX-7,activation,covers,,,"§4.3, §5.4",,tx_response_complete && core_RESPONSE
+a_V_TX_7_P191_2,V-TX-7,assert,protocol,,,"§4.3, §5.4",,tx_response_complete && !core_RESPONSE && core_state_tx != ACK_D1 |=> core_state_tx == DELAY_BYTES
+act_a_V_TX_7_P191_2,V-TX-7,activation,covers,,,"§4.3, §5.4",,tx_response_complete && !core_RESPONSE && core_state_tx != ACK_D1
+a_V_TX_7_P191_3,V-TX-7,assert,protocol,,,"§4.3, §5.4",,tx_response_complete && !core_RESPONSE && core_state_tx == ACK_D1 |=> tx_stop
+act_a_V_TX_7_P191_3,V-TX-7,activation,covers,,,"§4.3, §5.4",,tx_response_complete && !core_RESPONSE && core_state_tx == ACK_D1
+a_V_TX_8_P192,V-TX-8,assert,protocol,,,"§4.3, §6.3",,TX_RD_EN |-> tx_frame_open && tx_final_ack && !$past(TX_RD_EN)
+act_a_V_TX_8_P192,V-TX-8,activation,covers,,,"§4.3, §6.3",,TX_RD_EN
+a_V_TX_8_P192_2,V-TX-8,assert,protocol,,,"§4.3, §6.3",,core_state_tx == ACK_D1 && tx_response_complete && !core_RESPONSE && tx_pending |=> TX_RD_EN
+act_a_V_TX_8_P192_2,V-TX-8,activation,covers,,,"§4.3, §6.3",,core_state_tx == ACK_D1 && tx_response_complete && !core_RESPONSE && tx_pending
+a_V_TX_9_P135,V-TX-9,assert,protocol,,,§4.3,,!tx_active && tx_f_empty |=> !tx_active && !TX_RD_EN
+act_a_V_TX_9_P135,V-TX-9,activation,covers,,,§4.3,,!tx_active && tx_f_empty
+a_V_TX_10_P450,V-TX-10,assert,protocol,,,"§4.3, §4.5, §5.4",,mode == 2 && !tx_active && timeout_count >= TIMEOUT_CONFIG |=> !tx_active
+act_a_V_TX_10_P450,V-TX-10,activation,covers,,,"§4.3, §4.5, §5.4",,mode == 2 && !tx_active && timeout_count >= TIMEOUT_CONFIG
+a_V_RX_1_P136,V-RX-1,assert,protocol,,,"§4.1, §4.4, §4.5",,mode != 1 && !rx_active |=> !rx_start
+act_a_V_RX_1_P136,V-RX-1,activation,covers,,,"§4.1, §4.4, §4.5",,mode != 1 && !rx_active
+a_V_RX_2_P137,V-RX-2,assert,protocol,,,"§4.4, §5.4",A decoded bus START triggers the obligation. A resolved peer model and compatible framing assumptions are needed to constrain the rest of the external frame.,mode == 1 && bus_start && !rx_active && !rx_f_full |-> strong((core_state_rx == START)[->1] ##[1:$] rx_phases ##[1:$] !rx_active)
+act_a_V_RX_2_P137,V-RX-2,activation,covers,,,"§4.4, §5.4",A decoded bus START triggers the obligation. A resolved peer model and compatible framing assumptions are needed to constrain the rest of the external frame.,mode == 1 && bus_start && !rx_active && !rx_f_full
+a_V_RX_3_P138,V-RX-3,assert,protocol,,,"§4.4, §5.4, I2C-bus Specification (UM10204) (I2C3) (§4.4, §5.4, I2C-bus Specification (UM10204))",SCL-low data hold plus the open divisor-match and bit-map candidate. Exact sample windows are unspecified.,mode == 1 && rx_bits && !SCL |=> $stable(RX_DATA_IN)
+act_a_V_RX_3_P138,V-RX-3,activation,covers,,,"§4.4, §5.4, I2C-bus Specification (UM10204) (I2C3) (§4.4, §5.4, I2C-bus Specification (UM10204))",SCL-low data hold plus the open divisor-match and bit-map candidate. Exact sample windows are unspecified.,mode == 1 && rx_bits && !SCL
+a_V_RX_3_P138_2,V-RX-3,assert,protocol,,,"§4.4, §5.4, I2C-bus Specification (UM10204) (I2C3) (§4.4, §5.4, I2C-bus Specification (UM10204))",SCL-low data hold plus the open divisor-match and bit-map candidate. Exact sample windows are unspecified.,mode == 1 && rx_bits && SCL && core_count_receive_data == divisor |=> RX_DATA_IN[$past(rx_msb_index)] == $past(SDA)
+act_a_V_RX_3_P138_2,V-RX-3,activation,covers,,,"§4.4, §5.4, I2C-bus Specification (UM10204) (I2C3) (§4.4, §5.4, I2C-bus Specification (UM10204))",SCL-low data hold plus the open divisor-match and bit-map candidate. Exact sample windows are unspecified.,mode == 1 && rx_bits && SCL && core_count_receive_data == divisor
+a_V_RX_4_P193,V-RX-4,assert,protocol,,,§4.4,,rx_response_complete && core_RESPONSE |=> core_state_rx == NACK
+act_a_V_RX_4_P193,V-RX-4,activation,covers,,,§4.4,,rx_response_complete && core_RESPONSE
+a_V_RX_4_P193_2,V-RX-4,assert,protocol,,,§4.4,,rx_response_complete && !core_RESPONSE && core_state_rx != ACK_D1 |=> core_state_rx == DELAY_BYTES
+act_a_V_RX_4_P193_2,V-RX-4,activation,covers,,,§4.4,,rx_response_complete && !core_RESPONSE && core_state_rx != ACK_D1
+a_V_RX_4_P193_3,V-RX-4,assert,protocol,,,§4.4,,"rx_response_complete && !core_RESPONSE && core_state_rx == ACK_D1 |=> core_state_rx inside {DELAY_BYTES,STOP}"
+act_a_V_RX_4_P193_3,V-RX-4,activation,covers,,,§4.4,,rx_response_complete && !core_RESPONSE && core_state_rx == ACK_D1
+a_V_RX_5_P66,V-RX-5,assert,protocol,,,"§4.2, §6.3, §8",,mode == 1 && $rose(core_state_rx == STOP) && !rx_f_full |-> s_eventually (RX_WRITE_ENA && rx_wr_en)
+act_a_V_RX_5_P66,V-RX-5,activation,covers,,,"§4.2, §6.3, §8",,mode == 1 && $rose(core_state_rx == STOP) && !rx_f_full
+a_V_RX_6_P340,V-RX-6,assert,protocol,,Q6,"§3, §5.4, §6.3",,SDA_ENABLE == core_ENABLE_SDA && SCL_ENABLE == core_ENABLE_SCL
+a_V_E2E_1_P88,V-E2E-1,assert,progress,,open Vplan wording,"§4.2, §4.3, §5.3, FIFO Queue Semantics",Uses a captured independent FIFO slot and verifies ordered pop/frame markers. Per-bit MSB-first is the explicit candidate; exact external peer ACK and a fully resolved frame scoreboard are separate.,tx_enqueue_progress
+a_V_E2E_1_P88_2,V-E2E-1,assert,progress,,open Vplan wording,"§4.2, §4.3, §5.3, FIFO Queue Semantics",Uses a captured independent FIFO slot and verifies ordered pop/frame markers. Per-bit MSB-first is the explicit candidate; exact external peer ACK and a fully resolved frame scoreboard are separate.,tx_pop_valid |-> tx_ordered && tx_frame_open && tx_final_ack
+act_a_V_E2E_1_P88_2,V-E2E-1,activation,covers,,open Vplan wording,"§4.2, §4.3, §5.3, FIFO Queue Semantics",Uses a captured independent FIFO slot and verifies ordered pop/frame markers. Per-bit MSB-first is the explicit candidate; exact external peer ACK and a fully resolved frame scoreboard are separate.,tx_pop_valid
+a_V_E2E_1_P88_3,V-E2E-1,assert,progress,,open Vplan wording,"§4.2, §4.3, §5.3, FIFO Queue Semantics",Uses a captured independent FIFO slot and verifies ordered pop/frame markers. Per-bit MSB-first is the explicit candidate; exact external peer ACK and a fully resolved frame scoreboard are separate.,mode == 2 && tx_bits && SCL |-> SDA == current_tx_word[tx_msb_index]
+act_a_V_E2E_1_P88_3,V-E2E-1,activation,covers,,open Vplan wording,"§4.2, §4.3, §5.3, FIFO Queue Semantics",Uses a captured independent FIFO slot and verifies ordered pop/frame markers. Per-bit MSB-first is the explicit candidate; exact external peer ACK and a fully resolved frame scoreboard are separate.,mode == 2 && tx_bits && SCL
+a_V_E2E_4_P110,V-E2E-4,assert,progress,,,"§4.1, §4.5",,"mode inside {2'd0,2'd3} && !tx_active && !rx_active |=> !tx_active && !rx_active && !TX_RD_EN && !RX_WRITE_ENA"
+act_a_V_E2E_4_P110,V-E2E-4,activation,covers,,,"§4.1, §4.5",,"mode inside {2'd0,2'd3} && !tx_active && !rx_active"
+a_V_E2E_4_P110_2,V-E2E-4,assert,progress,,,"§4.1, §4.5",,mode == 3 |-> core_ERROR && PSLVERR
+act_a_V_E2E_4_P110_2,V-E2E-4,activation,covers,,,"§4.1, §4.5",,mode == 3
+a_V_CC_1_P90,V-CC-1,assert,corner_cases,MM-24,open Vplan wording,"§3.1, §5.3, §8; CC-1",,tx_f_full && access_phase && tx_addr && !tx_rd_en |-> !PREADY || PSLVERR
+act_a_V_CC_1_P90,V-CC-1,activation,covers,MM-24,open Vplan wording,"§3.1, §5.3, §8; CC-1",,tx_f_full && access_phase && tx_addr && !tx_rd_en
+a_V_CC_1_P90_2,V-CC-1,assert,corner_cases,MM-24,open Vplan wording,"§3.1, §5.3, §8; CC-1",,"tx_f_full && tx_wr_en && !tx_rd_en |=> $stable({tx_counter,tx_wr_ptr,tx_mem})"
+act_a_V_CC_1_P90_2,V-CC-1,activation,covers,MM-24,open Vplan wording,"§3.1, §5.3, §8; CC-1",,tx_f_full && tx_wr_en && !tx_rd_en
+a_V_CC_2_P50,V-CC-2,assert,corner_cases,,,"§4.3, §4.5, §5.3; CC-2",,cfg_write && PWDATA[1:0] == 2 && tx_f_empty |=> (!tx_active && !TX_RD_EN && INT_TX) until tx_push_valid
+act_a_V_CC_2_P50,V-CC-2,activation,covers,,,"§4.3, §4.5, §5.3; CC-2",,cfg_write && PWDATA[1:0] == 2 && tx_f_empty
+a_V_CC_3_P51,V-CC-3,assert,corner_cases,,open Vplan wording,"§4.3, §5.3; CC-3",,tx_counter == 14 && tx_push_valid && !tx_rd_en |=> tx_f_full && tx_counter == 15
+act_a_V_CC_3_P51,V-CC-3,activation,covers,,open Vplan wording,"§4.3, §5.3; CC-3",,tx_counter == 14 && tx_push_valid && !tx_rd_en
+a_V_CC_3_P51_2,V-CC-3,assert,corner_cases,,open Vplan wording,"§4.3, §5.3; CC-3",,tx_f_full && tx_pop_valid && !tx_wr_en |=> !tx_f_full && tx_counter == 14
+act_a_V_CC_3_P51_2,V-CC-3,activation,covers,,open Vplan wording,"§4.3, §5.3; CC-3",,tx_f_full && tx_pop_valid && !tx_wr_en
+a_V_CC_3_P51_3,V-CC-3,assert,corner_cases,,open Vplan wording,"§4.3, §5.3; CC-3",,tx_counter == 1 && tx_pop_valid && !tx_wr_en |=> tx_f_empty && INT_TX
+act_a_V_CC_3_P51_3,V-CC-3,activation,covers,,open Vplan wording,"§4.3, §5.3; CC-3",,tx_counter == 1 && tx_pop_valid && !tx_wr_en
+a_V_CC_4_P38,V-CC-4,assert,corner_cases,,open Vplan wording,"§3.1, §5.3; CC-4",,rx_f_empty && access_phase && rx_addr |-> !PREADY || PSLVERR
+act_a_V_CC_4_P38,V-CC-4,activation,covers,,open Vplan wording,"§3.1, §5.3; CC-4",,rx_f_empty && access_phase && rx_addr
+a_V_CC_4_P38_2,V-CC-4,assert,corner_cases,,open Vplan wording,"§3.1, §5.3; CC-4",,"rx_f_empty && rx_rd_en && !rx_wr_en |=> $stable({rx_rd_ptr,rx_counter})"
+act_a_V_CC_4_P38_2,V-CC-4,activation,covers,,open Vplan wording,"§3.1, §5.3; CC-4",,rx_f_empty && rx_rd_en && !rx_wr_en
+a_V_CC_5_P259,V-CC-5,assert,corner_cases,,open Vplan wording,"§4.4, §5.3, §8; CC-5",,"rx_f_full && mode == 1 && bus_start && !rx_rd_en |=> !RX_WRITE_ENA && $stable({rx_mem,rx_wr_ptr,rx_counter})"
+act_a_V_CC_5_P259,V-CC-5,activation,covers,,open Vplan wording,"§4.4, §5.3, §8; CC-5",,rx_f_full && mode == 1 && bus_start && !rx_rd_en
+a_V_CC_6_P230,V-CC-6,assert,corner_cases,,,"§5.3, FIFO Queue Semantics; CC-6",,tx_push_valid && tx_wr_ptr == 15 |=> tx_wr_ptr == 0 && tx_counter == tx_distance
+act_a_V_CC_6_P230,V-CC-6,activation,covers,,,"§5.3, FIFO Queue Semantics; CC-6",,tx_push_valid && tx_wr_ptr == 15
+a_V_CC_6_P230_2,V-CC-6,assert,corner_cases,,,"§5.3, FIFO Queue Semantics; CC-6",,tx_pop_valid && tx_rd_ptr == 15 |-> tx_ordered ##1 (tx_rd_ptr == 0 && tx_counter == tx_distance)
+act_a_V_CC_6_P230_2,V-CC-6,activation,covers,,,"§5.3, FIFO Queue Semantics; CC-6",,tx_pop_valid && tx_rd_ptr == 15
+a_V_CC_6_P230_3,V-CC-6,assert,corner_cases,,,"§5.3, FIFO Queue Semantics; CC-6",,rx_push_valid && rx_wr_ptr == 15 |=> rx_wr_ptr == 0 && rx_counter == rx_distance
+act_a_V_CC_6_P230_3,V-CC-6,activation,covers,,,"§5.3, FIFO Queue Semantics; CC-6",,rx_push_valid && rx_wr_ptr == 15
+a_V_CC_6_P230_4,V-CC-6,assert,corner_cases,,,"§5.3, FIFO Queue Semantics; CC-6",,rx_pop_valid && rx_rd_ptr == 15 |-> rx_ordered ##1 (rx_rd_ptr == 0 && rx_counter == rx_distance)
+act_a_V_CC_6_P230_4,V-CC-6,activation,covers,,,"§5.3, FIFO Queue Semantics; CC-6",,rx_pop_valid && rx_rd_ptr == 15
+a_V_CC_7_P312,V-CC-7,assert,corner_cases,,open Vplan wording,"§4.1, §4.5, §6.3; CC-7",,!tx_active && !SDA && !SCL && TIMEOUT_CONFIG >= 4096 && core_count_timeout == 4095 |=> timeout_count == 4096
+act_a_V_CC_7_P312,V-CC-7,activation,covers,,open Vplan wording,"§4.1, §4.5, §6.3; CC-7",,!tx_active && !SDA && !SCL && TIMEOUT_CONFIG >= 4096 && core_count_timeout == 4095
+a_V_CC_8_P5,V-CC-8,assert,corner_cases,,open Vplan wording,"§4.1, §5.4; CC-8",,"divisor inside {12'd0,12'd1,12'd2,12'd3,12'd1366,12'd2048,12'd4095} && tx_bits && core_count_send_data == divisor |=> $changed(core_state_tx)"
+act_a_V_CC_8_P5,V-CC-8,activation,covers,,open Vplan wording,"§4.1, §5.4; CC-8",,"divisor inside {12'd0,12'd1,12'd2,12'd3,12'd1366,12'd2048,12'd4095} && tx_bits && core_count_send_data == divisor"
+a_V_CC_9_P619,V-CC-9,assert,corner_cases,MM-3,open Vplan wording,"§4.3, §4.4, §5.4; CC-9",,tx_response_complete && !core_RESPONSE |=> core_count_tx == ($past(core_count_tx) + 2'd1)
+act_a_V_CC_9_P619,V-CC-9,activation,covers,MM-3,open Vplan wording,"§4.3, §4.4, §5.4; CC-9",,tx_response_complete && !core_RESPONSE
+a_V_CC_9_P619_2,V-CC-9,assert,corner_cases,MM-3,open Vplan wording,"§4.3, §4.4, §5.4; CC-9",,rx_response_complete && !core_RESPONSE |=> core_count_rx == ($past(core_count_rx) + 2'd1)
+act_a_V_CC_9_P619_2,V-CC-9,activation,covers,MM-3,open Vplan wording,"§4.3, §4.4, §5.4; CC-9",,rx_response_complete && !core_RESPONSE
+a_V_CC_10_P452,V-CC-10,assert,corner_cases,,open Vplan wording,"§4.1, §4.5; CC-10",,"mode == 2 && !tx_active && tx_pending && TIMEOUT_CONFIG inside {14'd0,14'd1,14'd4095,14'd16383} |=> tx_start == $past(timeout_count < TIMEOUT_CONFIG)"
+act_a_V_CC_10_P452,V-CC-10,activation,covers,,open Vplan wording,"§4.1, §4.5; CC-10",,"mode == 2 && !tx_active && tx_pending && TIMEOUT_CONFIG inside {14'd0,14'd1,14'd4095,14'd16383}"
+a_V_CC_11_P144,V-CC-11,assert,corner_cases,,open Vplan wording,"§4.1, §5.4; CC-11",,"divisor inside {12'd0,12'd4095} && tx_bits && core_count_send_data == divisor |=> $changed(core_state_tx)"
+act_a_V_CC_11_P144,V-CC-11,activation,covers,,open Vplan wording,"§4.1, §5.4; CC-11",,"divisor inside {12'd0,12'd4095} && tx_bits && core_count_send_data == divisor"
+a_V_CC_11_P144_2,V-CC-11,assert,corner_cases,,open Vplan wording,"§4.1, §5.4; CC-11",,"divisor inside {12'd0,12'd4095} && rx_bits && core_count_receive_data == divisor |=> $changed(core_state_rx)"
+act_a_V_CC_11_P144_2,V-CC-11,activation,covers,,open Vplan wording,"§4.1, §5.4; CC-11",,"divisor inside {12'd0,12'd4095} && rx_bits && core_count_receive_data == divisor"
+a_V_CC_12_P72,V-CC-12,assert,corner_cases,,,"§3.1, §4.1, §5.2; CC-12",,access_phase && legal |-> PREADY && (TX_WRITE_ENA == tx_addr) && (RX_RD_EN == rx_addr)
+act_a_V_CC_12_P72,V-CC-12,activation,covers,,,"§3.1, §4.1, §5.2; CC-12",,access_phase && legal
+a_V_CC_13_P314,V-CC-13,assert,corner_cases,,,§4.3; CC-13,,tx_pop_valid && tx_counter > 1 |-> strong(tx_stop[->1] ##[1:$] (!tx_active && !tx_f_empty) ##[1:$] (tx_start && tx_ordered) ##[0:$] bus_start)
+act_a_V_CC_13_P314,V-CC-13,activation,covers,,,§4.3; CC-13,,tx_pop_valid && tx_counter > 1
+a_V_CC_14_P214,V-CC-14,assert,corner_cases,,,"§4.2, §4.4; CC-14",,(mode == 1 && bus_stop && !rx_f_full) ##1 (mode == 1 && bus_start) |-> strong((core_state_rx == START && core_count_rx == 0 && core_count_receive_data == 0)[->1] ##[1:$] rx_push_valid)
+act_a_V_CC_14_P214,V-CC-14,activation,covers,,,"§4.2, §4.4; CC-14",,(mode == 1 && bus_stop && !rx_f_full) ##1 (mode == 1 && bus_start)
+a_V_CC_15_P93,V-CC-15,assert,corner_cases,,open Vplan wording,"§4.2, §5.3; CC-15",,tx_active && access_phase && tx_addr && !tx_f_full |-> PREADY && TX_WRITE_ENA
+act_a_V_CC_15_P93,V-CC-15,activation,covers,,open Vplan wording,"§4.2, §5.3; CC-15",,tx_active && access_phase && tx_addr && !tx_f_full
+a_V_CC_15_P93_2,V-CC-15,assert,corner_cases,,open Vplan wording,"§4.2, §5.3; CC-15",,tx_bits && tx_push_valid && !tx_rd_en |=> tx_counter == $past(tx_counter) + 4'd1 && $stable(tx_data_out)
+act_a_V_CC_15_P93_2,V-CC-15,activation,covers,,open Vplan wording,"§4.2, §5.3; CC-15",,tx_bits && tx_push_valid && !tx_rd_en
+a_V_CC_15_P93_3,V-CC-15,assert,corner_cases,,open Vplan wording,"§4.2, §5.3; CC-15",,tx_active && timeout_write |=> TIMEOUT_CONFIG == $past(PWDATA[13:0])
+act_a_V_CC_15_P93_3,V-CC-15,activation,covers,,open Vplan wording,"§4.2, §5.3; CC-15",,tx_active && timeout_write
+a_V_CC_16_P73,V-CC-16,assert,corner_cases,,open Vplan wording,"§3.1, §4.1, §8; CC-16",,access_phase && !legal |-> !TX_WRITE_ENA && !RX_RD_EN
+act_a_V_CC_16_P73,V-CC-16,activation,covers,,open Vplan wording,"§3.1, §4.1, §8; CC-16",,access_phase && !legal
+a_V_CC_16_P73_2,V-CC-16,assert,corner_cases,,open Vplan wording,"§3.1, §4.1, §8; CC-16",,"access_phase && !legal |=> $stable({REGISTER_CONFIG,TIMEOUT_CONFIG})"
+act_a_V_CC_16_P73_2,V-CC-16,activation,covers,,open Vplan wording,"§3.1, §4.1, §8; CC-16",,access_phase && !legal
+a_V_CC_17_P366,V-CC-17,assert,corner_cases,,open Vplan wording,"§4.3, §4.5; CC-17",,mode == 2 && !tx_active && tx_pending && timeout_count >= TIMEOUT_CONFIG |=> !tx_active && tx_sda && core_count_send_data == 0
+act_a_V_CC_17_P366,V-CC-17,activation,covers,,open Vplan wording,"§4.3, §4.5; CC-17",,mode == 2 && !tx_active && tx_pending && timeout_count >= TIMEOUT_CONFIG
+a_V_CC_18_P75,V-CC-18,assert,corner_cases,,,"§4.2, §5.1, §5.3; CC-18",,tx_active && tx_wr_en |=> tx_counter == tx_distance
+act_a_V_CC_18_P75,V-CC-18,activation,covers,,,"§4.2, §5.1, §5.3; CC-18",,tx_active && tx_wr_en
+a_V_CC_18_P75_2,V-CC-18,assert,corner_cases,,,"§4.2, §5.1, §5.3; CC-18",,rx_active && rx_rd_en |=> rx_counter == rx_distance
+act_a_V_CC_18_P75_2,V-CC-18,activation,covers,,,"§4.2, §5.1, §5.3; CC-18",,rx_active && rx_rd_en
+a_V_CC_19_P146,V-CC-19,assert,corner_cases,,,"§4.4, §5.4; CC-19",,rx_response_complete && SCL && (core_count_tx != 0 || core_RESPONSE != SDA) |=> core_RESPONSE == $past(SDA)
+act_a_V_CC_19_P146,V-CC-19,activation,covers,,,"§4.4, §5.4; CC-19",,rx_response_complete && SCL && (core_count_tx != 0 || core_RESPONSE != SDA)
+a_V_CC_20_P113,V-CC-20,assert,corner_cases,,open Vplan wording,"§4.1, §4.3, §4.4, §4.5; CC-20",,cfg_write && (tx_active || rx_active) && PWDATA[1:0] != mode |=> $stable(mode) until (!tx_active && !rx_active)
+act_a_V_CC_20_P113,V-CC-20,activation,covers,,open Vplan wording,"§4.1, §4.3, §4.4, §4.5; CC-20",,cfg_write && (tx_active || rx_active) && PWDATA[1:0] != mode
+a_V_CC_21_P148,V-CC-21,assert,corner_cases,,open Vplan wording,"§4.1, §4.3, §5.4; CC-21",Deferring a smaller live divisor until a frame boundary is an open candidate; the separate pop check guards a frame pop marker.,cfg_write && (tx_active || rx_active) && PWDATA[13:2] < divisor && (PWDATA[13:2] < core_count_send_data || PWDATA[13:2] < core_count_receive_data) |=> $stable(divisor) until (!tx_active && !rx_active)
+act_a_V_CC_21_P148,V-CC-21,activation,covers,,open Vplan wording,"§4.1, §4.3, §5.4; CC-21",Deferring a smaller live divisor until a frame boundary is an open candidate; the separate pop check guards a frame pop marker.,cfg_write && (tx_active || rx_active) && PWDATA[13:2] < divisor && (PWDATA[13:2] < core_count_send_data || PWDATA[13:2] < core_count_receive_data)
+a_V_CC_21_P148_2,V-CC-21,assert,corner_cases,,open Vplan wording,"§4.1, §4.3, §5.4; CC-21",Deferring a smaller live divisor until a frame boundary is an open candidate; the separate pop check guards a frame pop marker.,TX_RD_EN |-> tx_frame_open
+act_a_V_CC_21_P148_2,V-CC-21,activation,covers,,open Vplan wording,"§4.1, §4.3, §5.4; CC-21",Deferring a smaller live divisor until a frame boundary is an open candidate; the separate pop check guards a frame pop marker.,TX_RD_EN
+a_V_CC_22_P52,V-CC-22,assert,corner_cases,,open Vplan wording,"§4.6, §7; CC-22",Checks the reset effects. Reprogramming and restart are exercised by COV-31.,(PRESETn && tx_active && tx_pending) ##1 !PRESETn |=> reset_ok && fifo_tx_reset_ok && !TX_RD_EN
+act_a_V_CC_22_P52,V-CC-22,activation,covers,,open Vplan wording,"§4.6, §7; CC-22",Checks the reset effects. Reprogramming and restart are exercised by COV-31.,(PRESETn && tx_active && tx_pending) ##1 !PRESETn
+a_V_CC_23_P39,V-CC-23,assert,corner_cases,,open Vplan wording,"§4.6, §7; CC-23",Checks reset effects. COV-32 exercises recovery.,(PRESETn && (rx_active || access_phase)) ##1 !PRESETn |=> reset_ok && fifo_rx_reset_ok && !RX_WRITE_ENA
+act_a_V_CC_23_P39,V-CC-23,activation,covers,,open Vplan wording,"§4.6, §7; CC-23",Checks reset effects. COV-32 exercises recovery.,(PRESETn && (rx_active || access_phase)) ##1 !PRESETn
+a_V_CC_23_P39_2,V-CC-23,assert,corner_cases,,open Vplan wording,"§4.6, §7; CC-23",Checks reset effects. COV-32 exercises recovery.,(PRESETn && rx_active) ##1 !PRESETn |=> RX_DATA_IN == 0
+act_a_V_CC_23_P39_2,V-CC-23,activation,covers,,open Vplan wording,"§4.6, §7; CC-23",Checks reset effects. COV-32 exercises recovery.,(PRESETn && rx_active) ##1 !PRESETn
+a_V_CC_24_P528,V-CC-24,assert,corner_cases,,open Vplan wording,§5.3; CC-24,,tx_wr_en && tx_rd_en |=> tx_counter == tx_distance
+act_a_V_CC_24_P528,V-CC-24,activation,covers,,open Vplan wording,§5.3; CC-24,,tx_wr_en && tx_rd_en
+a_V_CC_25_P244,V-CC-25,assert,corner_cases,,open Vplan wording,§5.3; CC-25,,rx_wr_en && rx_rd_en |=> rx_counter == rx_distance
+act_a_V_CC_25_P244,V-CC-25,activation,covers,,open Vplan wording,§5.3; CC-25,,rx_wr_en && rx_rd_en
+a_V_CC_26_P6,V-CC-26,assert,corner_cases,MM-20,,"§4.3, §5.4, I2C-bus Specification (UM10204); CC-26",,(tx_ack && tx_scl && !SDA) ##1 (tx_ack && !tx_scl && SDA) |=> !core_RESPONSE
+act_a_V_CC_26_P6,V-CC-26,activation,covers,MM-20,,"§4.3, §5.4, I2C-bus Specification (UM10204); CC-26",,(tx_ack && tx_scl && !SDA) ##1 (tx_ack && !tx_scl && SDA)
+a_V_CC_27_P114,V-CC-27,assert,corner_cases,,,"§4.1, §4.5, §8; CC-27",,cfg_write && PWDATA[1:0] == 3 |=> core_ERROR && PSLVERR
+act_a_V_CC_27_P114,V-CC-27,activation,covers,,,"§4.1, §4.5, §8; CC-27",,cfg_write && PWDATA[1:0] == 3
+a_V_CC_27_P114_2,V-CC-27,assert,corner_cases,,,"§4.1, §4.5, §8; CC-27",,mode == 3 && !rx_active && !tx_active |=> !rx_active && !tx_active && $stable(core_count_receive_data)
+act_a_V_CC_27_P114_2,V-CC-27,activation,covers,,,"§4.1, §4.5, §8; CC-27",,mode == 3 && !rx_active && !tx_active
+a_V_CC_27_P114_3,V-CC-27,assert,corner_cases,,,"§4.1, §4.5, §8; CC-27",,cfg_write && mode == 3 && PWDATA[1:0] != 3 |=> !core_ERROR && !PSLVERR
+act_a_V_CC_27_P114_3,V-CC-27,activation,covers,,,"§4.1, §4.5, §8; CC-27",,cfg_write && mode == 3 && PWDATA[1:0] != 3
+a_V_CC_28_P196,V-CC-28,assert,corner_cases,MM-9,,§4.3; CC-28,,tx_response_complete && core_RESPONSE |=> (core_state_tx == NACK && !TX_RD_EN)
+act_a_V_CC_28_P196,V-CC-28,activation,covers,MM-9,,§4.3; CC-28,,tx_response_complete && core_RESPONSE
+a_V_CC_28_P196_2,V-CC-28,assert,corner_cases,MM-9,,§4.3; CC-28,,(tx_response_complete && core_RESPONSE) ##1 (core_state_tx == NACK) |-> strong(bus_start[->1] ##[1:$] (tx_ack && !core_RESPONSE) ##[1:$] tx_pop_valid)
+act_a_V_CC_28_P196_2,V-CC-28,activation,covers,MM-9,,§4.3; CC-28,,(tx_response_complete && core_RESPONSE) ##1 (core_state_tx == NACK)
+a_V_CC_30_P198,V-CC-30,assert,corner_cases,,,§4.4; CC-30,,"rx_response_complete && core_RESPONSE |-> strong((core_state_rx == NACK)[->1] ##[1:$] ((core_state_rx inside {STOP,IDLE}) && core_count_receive_data == 0 && core_count_rx == 0))"
+act_a_V_CC_30_P198,V-CC-30,activation,covers,,,§4.4; CC-30,,rx_response_complete && core_RESPONSE
+a_V_CC_32_P319,V-CC-32,assert,corner_cases,MM-27,open Vplan wording,"§4.5, §5.4; CC-32",,!tx_active && !SDA && !SCL && TIMEOUT_CONFIG inside {[14'd1:14'd4094]} && timeout_count == TIMEOUT_CONFIG |=> $stable(core_count_timeout) || PSLVERR
+act_a_V_CC_32_P319,V-CC-32,activation,covers,MM-27,open Vplan wording,"§4.5, §5.4; CC-32",,!tx_active && !SDA && !SCL && TIMEOUT_CONFIG inside {[14'd1:14'd4094]} && timeout_count == TIMEOUT_CONFIG
+c_COV_1_P159,COV-1,cover,covers,,,"§4.6, §7",,(!PRESETn && RESET_N) ##1 (PRESETn && !RESET_N && reset_ok && fifo_tx_reset_ok && fifo_rx_reset_ok)
+c_COV_2_P99,COV-2,cover,covers,,,"§3.1, §4.1, AMBA APB Protocol Specification",,(setup_phase && tx_addr) ##1 (accepted && tx_addr && TX_WRITE_ENA && tx_push_valid) ##1 !INT_TX
+c_COV_3_P65,COV-3,cover,covers,,,"§3.1, §4.1, AMBA APB Protocol Specification",,(setup_phase && rx_addr) ##1 (accepted && rx_addr && RX_RD_EN && rx_pop_valid && PRDATA == rx_data_out)
+c_COV_4_P101,COV-4,cover,covers,,,"§3.1, §4.1",,(cfg_write && PWDATA[1:0] == 0) ##[1:$] (cfg_write && PWDATA[1:0] == 1) ##[1:$] (cfg_write && PWDATA[1:0] == 2) ##[1:$] (cfg_write && PWDATA[1:0] == 3) ##[1:$] timeout_write
+c_COV_5_P329,COV-5,cover,covers,,,§4.3,,(mode == 2) throughout ((!tx_active && tx_pending) ##[1:$] tx_phases ##[0:$] tx_pop_valid ##[1:$] !tx_active)
+c_COV_6_P222,COV-6,cover,covers,,,§4.4,,(mode == 1) throughout ((!rx_active && bus_start) ##[1:$] rx_phases ##[0:$] rx_push_valid ##[1:$] !rx_active)
+c_COV_7_P44,COV-7,cover,covers,,,§4.5,,($fell(tx_f_empty) && !INT_TX) ##[1:$] ($rose(tx_f_empty) && INT_TX)
+c_COV_7_P44_2,COV-7,cover,covers,,,§4.5,,($fell(rx_f_empty) && !INT_RX) ##[1:$] ($rose(rx_f_empty) && INT_RX)
+c_COV_8_P120,COV-8,cover,covers,,,"§4.1, §4.5",,(mode == 3 && PSLVERR) ##[1:$] (mode != 3 && !PSLVERR)
+c_COV_9_P345,COV-9,cover,covers,,,"§3, §5.4; MM-26",,(SDA_ENABLE && !SCL_ENABLE && (tx_bits || rx_bits)) ##[1:$] (!SDA_ENABLE && SCL_ENABLE && (tx_ack || rx_ack))
+c_COV_10_P102,COV-10,cover,covers,,,"§3.1, §5.3, §8; CC-1, MM-23, MM-24",,tx_f_full && access_phase && tx_addr && !tx_rd_en
+c_COV_11_P54,COV-11,cover,covers,,,"§4.3, §4.5, §5.3; CC-2, MM-30",,cfg_write && PWDATA[1:0] == 2 && tx_f_empty ##1 (mode == 2 && tx_f_empty)
+c_COV_12_P55,COV-12,cover,covers,,,"§4.3, §5.3; CC-3",,tx_f_empty ##[1:$] tx_f_full ##[1:$] (tx_f_empty && INT_TX)
+c_COV_13_P45,COV-13,cover,covers,,,"§3.1, §5.3; CC-4, MM-24",,rx_f_empty && access_phase && rx_addr
+c_COV_14_P264,COV-14,cover,covers,,,"§4.4, §5.3, §8; CC-5",,mode == 1 && rx_f_full && bus_start
+c_COV_15_P758,COV-15,cover,covers,,,§5.3; CC-6,,(tx_push_valid && tx_wr_ptr == 15) ##1 (tx_wr_ptr == 0) ##[1:$] (tx_pop_valid && tx_rd_ptr == 15) ##1 (tx_rd_ptr == 0)
+c_COV_15_P758_2,COV-15,cover,covers,,,§5.3; CC-6,,(rx_push_valid && rx_wr_ptr == 15) ##1 (rx_wr_ptr == 0) ##[1:$] (rx_pop_valid && rx_rd_ptr == 15) ##1 (rx_rd_ptr == 0)
+c_COV_16_P331,COV-16,cover,covers,,,"§4.1, §4.5, §6.3; CC-7, MM-14",,!tx_active && !SDA && !SCL && TIMEOUT_CONFIG >= 4095 && core_count_timeout == 4095
+c_COV_17_P163,COV-17,cover,covers,,,"§4.1, §5.4; CC-8, MM-10, MM-19",,divisor == 0 && (tx_bits || rx_bits || core_state_tx == NACK)
+c_COV_17_P163_2,COV-17,cover,covers,,,"§4.1, §5.4; CC-8, MM-10, MM-19",,divisor == 1 && (tx_bits || rx_bits || core_state_tx == NACK)
+c_COV_17_P163_3,COV-17,cover,covers,,,"§4.1, §5.4; CC-8, MM-10, MM-19",,divisor == 2 && (tx_bits || rx_bits || core_state_tx == NACK)
+c_COV_17_P163_4,COV-17,cover,covers,,,"§4.1, §5.4; CC-8, MM-10, MM-19",,divisor == 3 && (tx_bits || rx_bits || core_state_tx == NACK)
+c_COV_17_P163_5,COV-17,cover,covers,,,"§4.1, §5.4; CC-8, MM-10, MM-19",,divisor == 1366 && (tx_bits || rx_bits || core_state_tx == NACK)
+c_COV_17_P163_6,COV-17,cover,covers,,,"§4.1, §5.4; CC-8, MM-10, MM-19",,divisor == 2048 && (tx_bits || rx_bits || core_state_tx == NACK)
+c_COV_17_P163_7,COV-17,cover,covers,,,"§4.1, §5.4; CC-8, MM-10, MM-19",,divisor == 4095 && (tx_bits || rx_bits || core_state_tx == NACK)
+c_COV_18_P627,COV-18,cover,covers,,,"§4.3, §4.4, §5.4; CC-9",,(tx_bits && core_count_tx == 0) ##[1:$] (tx_bits && core_count_tx == 1) ##[1:$] (tx_bits && core_count_tx == 2) ##[1:$] (tx_bits && core_count_tx == 3) ##[1:$] (!tx_active && core_count_tx == 0)
+c_COV_18_P627_2,COV-18,cover,covers,,,"§4.3, §4.4, §5.4; CC-9",,(rx_bits && core_count_rx == 0) ##[1:$] (rx_bits && core_count_rx == 1) ##[1:$] (rx_bits && core_count_rx == 2) ##[1:$] (rx_bits && core_count_rx == 3) ##[1:$] (!rx_active && core_count_rx == 0)
+c_COV_19_P468,COV-19,cover,covers,,,"§4.1, §4.5; CC-10",,mode == 2 && !tx_active && tx_pending && TIMEOUT_CONFIG == 0
+c_COV_19_P468_2,COV-19,cover,covers,,,"§4.1, §4.5; CC-10",,mode == 2 && !tx_active && tx_pending && TIMEOUT_CONFIG == 1
+c_COV_19_P468_3,COV-19,cover,covers,,,"§4.1, §4.5; CC-10",,mode == 2 && !tx_active && tx_pending && TIMEOUT_CONFIG == 4095
+c_COV_19_P468_4,COV-19,cover,covers,,,"§4.1, §4.5; CC-10",,mode == 2 && !tx_active && tx_pending && TIMEOUT_CONFIG == 16383
+c_COV_20_P164,COV-20,cover,covers,,,"§4.1, §5.4; CC-11",,mode == 2 && divisor == 0 && tx_active
+c_COV_20_P164_2,COV-20,cover,covers,,,"§4.1, §5.4; CC-11",,mode == 2 && divisor == 4095 && tx_active
+c_COV_20_P164_3,COV-20,cover,covers,,,"§4.1, §5.4; CC-11",,mode == 1 && divisor == 0 && rx_active
+c_COV_20_P164_4,COV-20,cover,covers,,,"§4.1, §5.4; CC-11",,mode == 1 && divisor == 4095 && rx_active
+c_COV_21_P104,COV-21,cover,covers,,,"§3.1, §4.1, §5.2; CC-12",,cfg_write ##1 setup_phase ##1 timeout_write ##1 setup_phase ##1 (accepted && tx_addr) ##1 setup_phase ##1 (accepted && tx_addr) ##1 setup_phase ##1 (accepted && rx_addr)
+c_COV_22_P495,COV-22,cover,covers,,,§4.3; CC-13,,(mode == 2) throughout (tx_phases ##[0:$] tx_pop_valid ##[1:$] !tx_active ##1 tx_phases ##[0:$] tx_pop_valid)
+c_COV_23_P223,COV-23,cover,covers,,,"§4.2, §4.4; CC-14",,(mode == 1) throughout (rx_phases ##[0:$] rx_push_valid ##[1:$] !rx_active ##1 (bus_start && !rx_active) ##[1:$] rx_phases ##[0:$] rx_push_valid)
+c_COV_24_P105,COV-24,cover,covers,,,"§4.2, §5.3; CC-15",,tx_active && accepted && tx_addr
+c_COV_24_P105_2,COV-24,cover,covers,,,"§4.2, §5.3; CC-15",,tx_active && timeout_write
+c_COV_25_P74,COV-25,cover,covers,,,"§3.1, §4.1, §8; CC-16, MM-21, MM-25",,"access_phase && !(PADDR inside {32'h0,32'h4,32'h8,32'hc})"
+c_COV_25_P74_2,COV-25,cover,covers,,,"§3.1, §4.1, §8; CC-16, MM-21, MM-25",,"access_phase && !legal && PADDR inside {32'h0,32'h4,32'h8,32'hc}"
+c_COV_26_P426,COV-26,cover,covers,,,"§4.3, §4.5; CC-17, MM-16",,mode == 2 && !tx_active && tx_pending && timeout_count >= TIMEOUT_CONFIG
+c_COV_27_P285_2,COV-27,cover,covers,,,"§4.2, §5.1, §5.3; CC-18",,rx_active && accepted && rx_addr
+c_COV_28_P166,COV-28,cover,covers,,,"§4.4, §5.4; CC-19, MM-6",,(tx_active && (core_RESPONSE || core_count_tx != 0)) ##[1:$] (mode == 1 && bus_start) ##[1:$] rx_phases
+c_COV_29_P167,COV-29,cover,covers,,,"§4.1, §4.3, §4.4, §4.5; CC-20, MM-28",,cfg_write && (tx_active || rx_active) && PWDATA[1:0] != mode
+c_COV_30_P168,COV-30,cover,covers,,,"§4.1, §4.3, §5.4; CC-21, MM-28",,cfg_write && core_state_tx == ACK_D1 && PWDATA[13:2] < core_count_send_data
+c_COV_30_P168_2,COV-30,cover,covers,,,"§4.1, §4.3, §5.4; CC-21, MM-28",,cfg_write && rx_active && PWDATA[13:2] < core_count_receive_data
+c_COV_31_P169,COV-31,cover,covers,,,"§4.6, §7; CC-22",,(PRESETn && tx_active && tx_pending) ##1 !PRESETn ##[1:$] (PRESETn && cfg_write) ##[1:$] timeout_write ##[1:$] (mode == 2 && tx_start)
+c_COV_32_P187,COV-32,cover,covers,,,"§4.6, §7; CC-23, MM-18",,(PRESETn && rx_active && RX_DATA_IN != 0) ##1 !PRESETn ##[1:$] (PRESETn && mode == 1 && rx_active)
+c_COV_32_P187_2,COV-32,cover,covers,,,"§4.6, §7; CC-23, MM-18",,(PRESETn && access_phase) ##1 !PRESETn ##[1:$] (PRESETn && accepted && legal)
+c_COV_33_P533,COV-33,cover,covers,,,"§5.3; CC-24, MM-12, MM-13",,tx_wr_en && tx_rd_en && !tx_f_empty && !tx_f_full
+c_COV_33_P533_2,COV-33,cover,covers,,,"§5.3; CC-24, MM-12, MM-13",,tx_wr_en && tx_rd_en && tx_f_full
+c_COV_34_P248,COV-34,cover,covers,,,"§5.3; CC-25, MM-12, MM-13",,rx_wr_en && rx_rd_en && rx_f_empty
+c_COV_34_P248_2,COV-34,cover,covers,,,"§5.3; CC-25, MM-12, MM-13",,rx_wr_en && rx_rd_en && !rx_f_empty && !rx_f_full
+c_COV_34_P248_3,COV-34,cover,covers,,,"§5.3; CC-25, MM-12, MM-13",,rx_wr_en && rx_rd_en && rx_f_full
+c_COV_35_P15,COV-35,cover,covers,,,"§4.3, §5.4; CC-26, MM-20",,(tx_ack && tx_scl && !SDA) ##1 (tx_ack && !tx_scl && SDA)
+c_COV_36_P122,COV-36,cover,covers,,,"§4.1, §4.5, §8; CC-27, MM-15",,(mode == 3 && PSLVERR && !tx_active && !rx_active) ##[1:$] (mode == 0 && !PSLVERR) ##[1:$] ((mode == 2 && tx_start) || (mode == 1 && core_state_rx == START))
+c_COV_37_P206,COV-37,cover,covers,,,"§4.3; CC-28, MM-7, MM-8, MM-9",,(core_state_tx == ACK_CTL && core_RESPONSE) ##[1:$] (core_state_tx == NACK)
+c_COV_37_P206_2,COV-37,cover,covers,,,"§4.3; CC-28, MM-7, MM-8, MM-9",,(core_state_tx == ACK_ADDR && core_RESPONSE) ##[1:$] (core_state_tx == NACK)
+c_COV_37_P206_3,COV-37,cover,covers,,,"§4.3; CC-28, MM-7, MM-8, MM-9",,(core_state_tx == ACK_D0 && core_RESPONSE) ##[1:$] (core_state_tx == NACK)
+c_COV_37_P206_4,COV-37,cover,covers,,,"§4.3; CC-28, MM-7, MM-8, MM-9",,(core_state_tx == ACK_D1 && core_RESPONSE) ##[1:$] (core_state_tx == NACK)
+c_COV_38_P123,COV-38,cover,covers,,,"§4.3, §4.5; CC-29, MM-31",,(tx_ack && core_RESPONSE) ##[1:$] (core_state_tx == NACK) ##[1:$] (tx_ack && core_RESPONSE)
+c_COV_39_P208,COV-39,cover,covers,,,"§4.4; CC-30, MM-5",,"(rx_ack && core_RESPONSE) ##[1:$] (core_state_rx == NACK) ##[1:$] (core_state_rx inside {STOP,IDLE})"
+c_COV_40_P612,COV-40,cover,covers,,,"§5.4; CC-31, MM-30",,core_state_tx > STOP ##1 !tx_active
+c_COV_40_P612_2,COV-40,cover,covers,,,"§5.4; CC-31, MM-30",,core_state_rx > STOP ##1 !rx_active
+c_COV_41_P336,COV-41,cover,covers,,,"§4.5, §5.4; CC-32, MM-27",,(!tx_active && !SDA && !SCL && TIMEOUT_CONFIG inside {[14'd1:14'd4094]} && timeout_count == TIMEOUT_CONFIG) ##1 $changed(core_count_timeout)
+c_COV_42_P337,COV-42,cover,covers,,,"§3, §4.3, §4.4, §8; CC-33, MM-11",Samples the target response or RX phase and SCL activity. External drive attribution requires a peer model.,mode == 2 && tx_ack && SCL
+c_COV_42_P337_2,COV-42,cover,covers,,,"§3, §4.3, §4.4, §8; CC-33, MM-11",Samples the target response or RX phase and SCL activity. External drive attribution requires a peer model.,mode == 1 && rx_bits && $changed(SCL)
+c_COV_43_P171,COV-43,cover,covers,,,"§4.1, §4.3, §4.4; MM-1",,ready_to_transmit && !rx_active
+c_COV_43_P171_2,COV-43,cover,covers,,,"§4.1, §4.3, §4.4; MM-1",,mode == 1 && !tx_active && tx_pending && timeout_count < TIMEOUT_CONFIG
+c_COV_44_P225,COV-44,cover,covers,,,"§4.2, §6.3, §8; MM-2",,(mode == 1 && core_state_rx == 6'd36) ##[1:$] (core_state_rx == ACK_D1) ##[1:$] (core_state_rx == STOP && !rx_f_full) ##[0:$] RX_WRITE_ENA
+c_COV_45_P613,COV-45,cover,covers,,,"§4.4, §5.4; MM-3",,core_state_rx == DELAY_BYTES && core_count_rx == 1 && core_count_tx == 0 && core_count_receive_data == divisor
+c_COV_46_P172,COV-46,cover,covers,,,§4.4; MM-4,,core_state_rx == ACK_D1 && divisor > 0 && core_count_receive_data == 0
+c_COV_47_P25,COV-47,cover,covers,,,§4.4; MM-17,,mode == 1 && !rx_active && SDA && SCL && !bus_start
+c_COV_48_P226,COV-48,cover,covers,,,"§4.3, §4.4, §8; MM-22",Uses asymmetric 0x80 and 0x96; the proposed example 0x81 is palindromic and cannot distinguish bit order.,"mode == 2 && tx_bits && TX_DATA_OUT[7:0] inside {8'h80,8'h96} && SCL"
+c_COV_48_P226_2,COV-48,cover,covers,,,"§4.3, §4.4, §8; MM-22",Uses asymmetric 0x80 and 0x96; the proposed example 0x81 is palindromic and cannot distinguish bit order.,"mode == 1 && rx_bits && RX_DATA_IN[7:0] inside {8'h80,8'h96} && SCL"
+c_COV_49_P79,COV-49,cover,covers,,,"§3.1, §4.6; MM-29",,$rose(PRESETn) && mode == 0
+c_COV_49_P79_2,COV-49,cover,covers,,,"§3.1, §4.6; MM-29",,mode == 3 && !access_phase && PSLVERR
+a_P4,P4,assert,protocol,new,,"spec 4.1, 4.3, 5.4",,mode == 2 && tx_active |-> SCL == tx_scl
+act_a_P4,P4,activation,covers,new,,"spec 4.1, 4.3, 5.4",,mode == 2 && tx_active
+a_P14,P14,assert,protocol,,,"spec 4.1, 5.4",Compares two completed instances of the same TX state using a bounded representation of measured elapsed time. It excludes counter saturation and live mode/divisor changes. Stable-mode full TX activation remains a separate cover.,phase_measure_match && phase_was_data && phase_prev_divisor < phase_divisor |-> phase_ticks > phase_prev_ticks
+act_a_P14,P14,activation,covers,,,"spec 4.1, 5.4",Compares two completed instances of the same TX state using a bounded representation of measured elapsed time. It excludes counter saturation and live mode/divisor changes. Stable-mode full TX activation remains a separate cover.,phase_measure_match && phase_was_data && phase_prev_divisor < phase_divisor
+c_P16,P16,cover,covers,,,spec 4.3,,(mode == 2) throughout ((!tx_active && tx_pending && TIMEOUT_CONFIG != 0) ##[1:$] tx_phases ##[0:$] (tx_stop && tx_scl))
+c_P17,P17,cover,covers,,,"spec 4.1, 5.4",,(cfg_write && PWDATA[1:0] == 2 && PWDATA[13:2] <= 3) ##[1:$] (mode == 2 && tx_bits && $changed(tx_scl))
+c_P18,P18,cover,covers,,,spec 4.3,,(mode == 2 && tx_ack && core_RESPONSE) ##[1:$] (core_state_tx == NACK && $changed(core_count_send_data) && $changed(tx_scl))
+c_P21,P21,cover,covers,,,"spec 3, 4.4, I2C-bus Specification (UM10204)",SCL high and local RX clock low are observable. Peer ownership of the resolved SCL level is unavailable.,mode == 1 && SCL && !rx_scl
+c_P23,P23,cover,covers,,,"spec 4.1, 4.5",,"(cfg_write && PWDATA[1:0] == 3 && !rx_active && !rx_f_full) ##1 (mode == 3 && !rx_active && $changed({rx_scl,rx_sda,core_count_receive_data}))"
+a_P28,P28,assert,protocol,new,,"spec 4.1, 4.3, 4.4",,"mode == 2 && !rx_active |=> !rx_active && $stable({rx_scl,rx_sda,core_count_receive_data})"
+act_a_P28,P28,activation,covers,new,,"spec 4.1, 4.3, 4.4",,mode == 2 && !rx_active
+a_P29,P29,assert,protocol,new,,"spec 4.1, 4.4, I2C-bus Specification (UM10204)",Uses an observed bus START and an available RX slot. The independent external drive stimulus requires a peer model.,mode == 1 && !rx_active && !rx_f_full && bus_start |=> rx_start
+act_a_P29,P29,activation,covers,new,,"spec 4.1, 4.4, I2C-bus Specification (UM10204)",Uses an observed bus START and an available RX slot. The independent external drive stimulus requires a peer model.,mode == 1 && !rx_active && !rx_f_full && bus_start
+a_P30,P30,assert,protocol,,,spec 4.1,,"mode == 0 && !rx_active |=> !rx_active && $stable({rx_scl,rx_sda,core_count_receive_data})"
+act_a_P30,P30,activation,covers,,,spec 4.1,,mode == 0 && !rx_active
+c_P31,P31,cover,covers,,,"spec 4.4, I2C-bus Specification (UM10204)",,(mode == 1 && !rx_active && !rx_f_full && bus_start) ##1 rx_start
+c_P32,P32,cover,covers,,,"spec 4.1, 4.3",,mode == 2 && tx_active && tx_scl != rx_scl
+a_P35,P35,assert,protocol,,,"spec 3.1, 4.5, 5.2, 6.1, 8",,apb_INT_RX == apb_RX_EMPTY
+a_P40,P40,assert,protocol,,,"spec 3, 4.5, 5.3, 8",,INT_RX == (rx_counter == 0)
+a_P41,P41,assert,protocol,,,"spec 3.1, 4.5, 5.3, FIFO Queue Semantics",Separates the last pop from an earlier pop in a nonempty FIFO.,accepted && rx_addr && rx_counter > 1 && !rx_wr_en |=> !INT_RX
+act_a_P41,P41,activation,covers,,,"spec 3.1, 4.5, 5.3, FIFO Queue Semantics",Separates the last pop from an earlier pop in a nonempty FIFO.,accepted && rx_addr && rx_counter > 1 && !rx_wr_en
+a_P41_2,P41,assert,protocol,,,"spec 3.1, 4.5, 5.3, FIFO Queue Semantics",Separates the last pop from an earlier pop in a nonempty FIFO.,accepted && rx_addr && rx_counter == 1 && !rx_wr_en |=> INT_RX
+act_a_P41_2,P41,activation,covers,,,"spec 3.1, 4.5, 5.3, FIFO Queue Semantics",Separates the last pop from an earlier pop in a nonempty FIFO.,accepted && rx_addr && rx_counter == 1 && !rx_wr_en
+a_P42,P42,assert,protocol,,open Vplan wording,"spec 4.5, 5.3, FIFO Queue Semantics",,rx_f_empty && RX_WRITE_ENA && RX_RD_EN |=> rx_counter == 1 && !INT_RX
+act_a_P42,P42,activation,covers,,open Vplan wording,"spec 4.5, 5.3, FIFO Queue Semantics",,rx_f_empty && RX_WRITE_ENA && RX_RD_EN
+a_P43,P43,assert,protocol,,,"spec 3.1, 4.1, 4.5, 5.3",,rx_f_empty && !RX_WRITE_ENA && cfg_write |=> INT_RX
+act_a_P43,P43,activation,covers,,,"spec 3.1, 4.1, 4.5, 5.3",,rx_f_empty && !RX_WRITE_ENA && cfg_write
+a_P56,P56,assert,protocol,,,"spec 3, 3.1, 4.5, 5.2, 6.1, 8",,apb_INT_TX == apb_TX_EMPTY
+a_P57,P57,assert,protocol,,,"spec 3.1, 4.1, 4.5, 5.3",,tx_f_empty && accepted && tx_addr && !tx_rd_en |=> tx_counter == 1 && !INT_TX
+act_a_P57,P57,activation,covers,,,"spec 3.1, 4.1, 4.5, 5.3",,tx_f_empty && accepted && tx_addr && !tx_rd_en
+a_P58,P58,assert,protocol,,,"spec 4.3, 4.5, 5.3",,tx_counter == 1 && TX_RD_EN && !TX_WRITE_ENA |=> tx_f_empty && INT_TX
+act_a_P58,P58,activation,covers,,,"spec 4.3, 4.5, 5.3",,tx_counter == 1 && TX_RD_EN && !TX_WRITE_ENA
+a_P59,P59,assert,protocol,,open Vplan wording,"spec 4.5, 5.3, FIFO2",,tx_counter == 1 && TX_WRITE_ENA && TX_RD_EN |=> tx_counter == 1 && !INT_TX
+act_a_P59,P59,activation,covers,,open Vplan wording,"spec 4.5, 5.3, FIFO2",,tx_counter == 1 && TX_WRITE_ENA && TX_RD_EN
+a_P60,P60,assert,protocol,,,"spec 3.1, 4.1, 4.5, 8",,tx_f_empty && accepted && !tx_addr && !tx_rd_en |=> tx_f_empty && INT_TX
+act_a_P60,P60,activation,covers,,,"spec 3.1, 4.1, 4.5, 8",,tx_f_empty && accepted && !tx_addr && !tx_rd_en
+c_P62,P62,cover,covers,,,"spec 4.5, 5.3, FIFO2",,TX_WRITE_ENA && TX_RD_EN && tx_counter == 1 && !INT_TX
+c_P68,P68,cover,covers,,,"spec 4.2, 4.4, 8",,(mode == 1 && !rx_f_full) ##[1:$] rx_phases ##[0:$] rx_push_valid ##[1:$] (accepted && rx_addr && rx_pop_valid && PRDATA == rx_data_out && rx_ordered)
+c_P81,P81,cover,covers,,,"spec 3.1, 5.2, 5.4",,tx_pop_valid ##[1:$] (!tx_active && tx_f_empty && !rx_active)
+a_P82,P82,assert,protocol,,,"spec 3.1, 4.2, 5.3, FIFO Queue Semantics",,accepted && rx_addr && rx_counter > 1 && rx_rd_ptr == 15 |-> rx_ordered ##1 (rx_rd_ptr == 0) ##1 (!accepted || !rx_addr || rx_ordered)
+act_a_P82,P82,activation,covers,,,"spec 3.1, 4.2, 5.3, FIFO Queue Semantics",,accepted && rx_addr && rx_counter > 1 && rx_rd_ptr == 15
+a_P98,P98,assert,protocol,,,"spec 3.1, 4.1, 4.5, 5.2",,mode == 3 && PSLVERR && access_phase && cfg_addr && PWDATA[1:0] != 3 |-> PREADY ##1 !PSLVERR
+act_a_P98,P98,activation,covers,,,"spec 3.1, 4.1, 4.5, 5.2",,mode == 3 && PSLVERR && access_phase && cfg_addr && PWDATA[1:0] != 3
+a_P108,P108,assert,protocol,,,"spec 3.1, 5.2",,apb_PSLVERR == apb_ERROR
+a_P109,P109,assert,protocol,,,"spec 3.1, 4.1, 4.5, 5.2",,cfg_write |=> PSLVERR == ($past(PWDATA[1:0]) == 3)
+act_a_P109,P109,activation,covers,,,"spec 3.1, 4.1, 4.5, 5.2",,cfg_write
+c_P125,P125,cover,covers,,,"spec 3.1, 5.3",,(tx_f_full && access_phase && tx_addr) ##[1:$] (rx_f_empty && access_phase && rx_addr)
+a_P158,P158,assert,protocol,,,"spec 3.1, 4.1, 5.1, 5.2",,REGISTER_CONFIG == apb_INTERNAL_I2C_REGISTER_CONFIG && REGISTER_CONFIG == core_DATA_CONFIG_REG
+a_P158_2,P158,assert,protocol,,,"spec 3.1, 4.1, 5.1, 5.2",,access_phase && !PWRITE && PADDR == 8 |=> $stable(REGISTER_CONFIG)
+act_a_P158_2,P158,activation,covers,,,"spec 3.1, 4.1, 5.1, 5.2",,access_phase && !PWRITE && PADDR == 8
+a_P177,P177,assert,protocol,,,"spec 4.6, 5.3, 7",,(PRESETn && tx_active) ##1 !PRESETn |=> reset_ok && !TX_RD_EN && core_count_send_data == 0
+act_a_P177,P177,activation,covers,,,"spec 4.6, 5.3, 7",,(PRESETn && tx_active) ##1 !PRESETn
+a_P180,P180,assert,protocol,,,"spec 4.6, 5.3, 7",,!PRESETn && (TX_WRITE_ENA || TX_RD_EN) |=> fifo_tx_reset_ok
+act_a_P180,P180,activation,covers,,,"spec 4.6, 5.3, 7",,!PRESETn && (TX_WRITE_ENA || TX_RD_EN)
+a_P181,P181,assert,protocol,,,"spec 4.6, 5.3, 7",,!PRESETn && (RX_WRITE_ENA || RX_RD_EN) |=> fifo_rx_reset_ok
+act_a_P181,P181,activation,covers,,,"spec 4.6, 5.3, 7",,!PRESETn && (RX_WRITE_ENA || RX_RD_EN)
+a_P182,P182,assert,protocol,,,"spec 4.6, 5.3, 7, FIFO1",,!PRESETn && tx_f_full |=> fifo_tx_reset_ok
+act_a_P182,P182,activation,covers,,,"spec 4.6, 5.3, 7, FIFO1",,!PRESETn && tx_f_full
+a_P183,P183,assert,protocol,,,"spec 4.1, 4.5, 4.6, 7",,!PRESETn && mode == 3 |=> mode == 0 && !error && !PSLVERR
+act_a_P183,P183,activation,covers,,,"spec 4.1, 4.5, 4.6, 7",,!PRESETn && mode == 3
+a_P184,P184,assert,protocol,,open Vplan wording,"spec 4.6, 5.3, 7",,!PRESETn && !rx_f_empty |=> fifo_rx_reset_ok
+act_a_P184,P184,activation,covers,,open Vplan wording,"spec 4.6, 5.3, 7",,!PRESETn && !rx_f_empty
+c_P188,P188,cover,covers,,,"spec 4.6, 5.3, 7",,(!PRESETn && tx_f_full && TX_WRITE_ENA) ##1 fifo_tx_reset_ok
+a_P203,P203,assert,protocol,new,,spec 4.4,,mode == 1 && core_state_rx == ACK_D1 && core_count_receive_data != divisor |=> core_state_rx == ACK_D1
+act_a_P203,P203,activation,covers,new,,spec 4.4,,mode == 1 && core_state_rx == ACK_D1 && core_count_receive_data != divisor
+a_P221,P221,assert,protocol,,,"spec 4.1, 4.4",,mode != 1 && !rx_active |=> $stable(RX_DATA_IN)
+act_a_P221,P221,activation,covers,,,"spec 4.1, 4.4",,mode != 1 && !rx_active
+a_P231,P231,assert,protocol,,,"spec 3.1, 4.2, 5.3, APB1, FIFO1",,"(accepted && rx_addr && rx_counter >= 2) ##1 setup_phase ##1 (accepted && rx_addr) |-> rx_ordered && PRDATA == rx_data_out && rx_rd_ptr == ($past(rx_rd_ptr,2) + 4'd1)"
+act_a_P231,P231,activation,covers,,,"spec 3.1, 4.2, 5.3, APB1, FIFO1",,(accepted && rx_addr && rx_counter >= 2) ##1 setup_phase ##1 (accepted && rx_addr)
+a_P232,P232,assert,protocol,,,"spec 5.3, 6.2, FIFO1",,"rx_f_empty && RX_RD_EN && !RX_WRITE_ENA |=> $stable({rx_rd_ptr,rx_counter,rx_data_out})"
+act_a_P232,P232,activation,covers,,,"spec 5.3, 6.2, FIFO1",,rx_f_empty && RX_RD_EN && !RX_WRITE_ENA
+a_P233,P233,assert,protocol,,,"spec 5.3, 6.2, FIFO1",,"rx_f_full && RX_WRITE_ENA && !RX_RD_EN |=> $stable({rx_wr_ptr,rx_counter,rx_mem})"
+act_a_P233,P233,activation,covers,,,"spec 5.3, 6.2, FIFO1",,rx_f_full && RX_WRITE_ENA && !RX_RD_EN
+a_P234,P234,assert,protocol,,open Vplan wording,"spec 5.3, FIFO2",,rx_wr_en && rx_rd_en && rx_f_empty |=> rx_counter == 1
+act_a_P234,P234,activation,covers,,open Vplan wording,"spec 5.3, FIFO2",,rx_wr_en && rx_rd_en && rx_f_empty
+a_P234_2,P234,assert,protocol,,open Vplan wording,"spec 5.3, FIFO2",,rx_wr_en && rx_rd_en && rx_f_full |=> rx_counter == 14
+act_a_P234_2,P234,activation,covers,,open Vplan wording,"spec 5.3, FIFO2",,rx_wr_en && rx_rd_en && rx_f_full
+a_P234_3,P234,assert,protocol,,open Vplan wording,"spec 5.3, FIFO2",,rx_wr_en && rx_rd_en && !rx_f_full && !rx_f_empty |=> $stable(rx_counter)
+act_a_P234_3,P234,activation,covers,,open Vplan wording,"spec 5.3, FIFO2",,rx_wr_en && rx_rd_en && !rx_f_full && !rx_f_empty
+a_P235,P235,assert,protocol,,,"spec 4.6, 5.3, 7",,!PRESETn && rx_counter > 0 |=> fifo_rx_reset_ok
+act_a_P235,P235,activation,covers,,,"spec 4.6, 5.3, 7",,!PRESETn && rx_counter > 0
+a_P236,P236,assert,protocol,,open Vplan wording,"spec 4.1, 4.2, 4.4, 8, I2C4",,mode == 1 && $rose(core_state_rx == STOP) && !rx_f_full |-> strong(rx_push_valid[->1] ##[1:$] (accepted && rx_addr && rx_ordered && PRDATA == rx_data_out))
+act_a_P236,P236,activation,covers,,open Vplan wording,"spec 4.1, 4.2, 4.4, 8, I2C4",,mode == 1 && $rose(core_state_rx == STOP) && !rx_f_full
+a_P249,P249,assert,protocol,,,"spec 5.3, 6.2",,!(rx_f_empty && rx_f_full)
+a_P250,P250,assert,protocol,,,"spec 4.5, 5.2, 5.3, 6.2, FIFO1",,rx_f_empty && RX_WRITE_ENA && !RX_RD_EN |=> !rx_f_empty && !INT_RX
+act_a_P250,P250,activation,covers,,,"spec 4.5, 5.2, 5.3, 6.2, FIFO1",,rx_f_empty && RX_WRITE_ENA && !RX_RD_EN
+a_P251,P251,assert,protocol,,,"spec 3.1, 4.5, 5.3, 6.2, FIFO1",,rx_rd_ptr == 15 && rx_counter == 1 && RX_RD_EN && !RX_WRITE_ENA |=> rx_rd_ptr == 0 && rx_f_empty && INT_RX
+act_a_P251,P251,activation,covers,,,"spec 3.1, 4.5, 5.3, 6.2, FIFO1",,rx_rd_ptr == 15 && rx_counter == 1 && RX_RD_EN && !RX_WRITE_ENA
+a_P252,P252,assert,protocol,,open Vplan wording,"spec 4.2, 4.4, 5.3, 8",,mode == 1 && rx_f_empty && $rose(core_state_rx == STOP) && !RX_RD_EN |-> strong(rx_push_valid[->1] ##1 (!rx_f_empty && !INT_RX))
+act_a_P252,P252,activation,covers,,open Vplan wording,"spec 4.2, 4.4, 5.3, 8",,mode == 1 && rx_f_empty && $rose(core_state_rx == STOP) && !RX_RD_EN
+c_P253,P253,cover,covers,,,"spec 4.6, 5.3, 7",,(!PRESETn && !rx_f_empty) ##1 (rx_f_empty && INT_RX)
+a_P267,P267,assert,protocol,,,"spec 5.3, 6.2, FIFO Queue Semantics",,rx_f_full && RX_RD_EN && !RX_WRITE_ENA |=> !rx_f_full && rx_counter == 14
+act_a_P267,P267,activation,covers,,,"spec 5.3, 6.2, FIFO Queue Semantics",,rx_f_full && RX_RD_EN && !RX_WRITE_ENA
+a_P268,P268,assert,protocol,,,spec 5.3,,!(rx_f_full && rx_f_empty)
+c_P269,P269,cover,covers,,,"spec 5.3, 6.2",,(rx_counter == 14 && rx_push_valid && !rx_rd_en) ##1 rx_f_full ##[1:$] (rx_f_full && rx_rd_en && !rx_wr_en) ##1 !rx_f_full
+a_P281,P281,assert,protocol,,,"spec 3.1, 4.2, 5.3, 6.2, FIFO Queue Semantics",,accepted && rx_addr && rx_pop_valid |-> rx_ordered && PRDATA == rx_data_out
+act_a_P281,P281,activation,covers,,,"spec 3.1, 4.2, 5.3, 6.2, FIFO Queue Semantics",,accepted && rx_addr && rx_pop_valid
+a_P303,P303,assert,protocol,,,"spec 4.1, 4.3",,mode == 2 && !rx_active |=> !RX_WRITE_ENA
+act_a_P303,P303,activation,covers,,,"spec 4.1, 4.3",,mode == 2 && !rx_active
+a_P304,P304,assert,protocol,,,"spec 4.2, 4.4",,mode == 1 && rx_response_complete && core_RESPONSE |=> !RX_WRITE_ENA
+act_a_P304,P304,activation,covers,,,"spec 4.2, 4.4",,mode == 1 && rx_response_complete && core_RESPONSE
+a_P328,P328,assert,protocol,,,"spec 4.6, 7",Checks the reset effect. Restart is covered by COV-31.,(PRESETn && tx_active) ##1 !PRESETn |=> !tx_active && tx_scl
+act_a_P328,P328,activation,covers,,,"spec 4.6, 7",Checks the reset effect. Restart is covered by COV-31.,(PRESETn && tx_active) ##1 !PRESETn
+c_P347,P347,cover,covers,,,"spec 3, 4.3, 5.4",,(mode == 2 && tx_bits && SCL_ENABLE) ##[1:$] (mode == 2 && tx_ack)
+a_P348,P348,assert,protocol,,,"spec 4.1, 5.4",,mode == 0 && !tx_active && !rx_active |=> !tx_active && !rx_active && $stable(SCL_ENABLE)
+act_a_P348,P348,activation,covers,,,"spec 4.1, 5.4",,mode == 0 && !tx_active && !rx_active
+a_P349,P349,assert,protocol,,,"spec 4.6, 5.4, 7",,!PRESETn && (tx_ack || rx_ack) |=> !tx_active && !rx_active && !SCL_ENABLE
+act_a_P349,P349,activation,covers,,,"spec 4.6, 5.4, 7",,!PRESETn && (tx_ack || rx_ack)
+a_P350,P350,assert,protocol,,open Vplan wording,"spec 4.1, 4.5, 5.4, 8",,cfg_write && (tx_ack || rx_ack) && PWDATA[1:0] == 3 |=> core_ERROR && PSLVERR && !SCL_ENABLE
+act_a_P350,P350,activation,covers,,open Vplan wording,"spec 4.1, 4.5, 5.4, 8",,cfg_write && (tx_ack || rx_ack) && PWDATA[1:0] == 3
+a_P351,P351,assert,protocol,,open Vplan wording,"spec 4.3, 5.4",,mode == 2 && !rx_active && tx_response_complete && core_RESPONSE |=> core_state_tx == NACK && SCL_ENABLE
+act_a_P351,P351,activation,covers,,open Vplan wording,"spec 4.3, 5.4",,mode == 2 && !rx_active && tx_response_complete && core_RESPONSE
+a_P352,P352,assert,protocol,,open Vplan wording,"spec 4.1, 4.3, 5.4",Compares two completed instances of the same TX state using a bounded representation of measured elapsed time. It excludes counter saturation and live mode/divisor changes. Stable-mode full TX activation remains a separate cover.,phase_measure_match && phase_was_response && phase_prev_divisor < phase_divisor |-> phase_ticks > phase_prev_ticks
+act_a_P352,P352,activation,covers,,open Vplan wording,"spec 4.1, 4.3, 5.4",Compares two completed instances of the same TX state using a bounded representation of measured elapsed time. It excludes counter saturation and live mode/divisor changes. Stable-mode full TX activation remains a separate cover.,phase_measure_match && phase_was_response && phase_prev_divisor < phase_divisor
+c_P353,P353,cover,covers,,,"spec 4.6, 5.4, 7",,(!PRESETn && (tx_ack || rx_ack)) ##1 (!tx_active && !rx_active && !SCL_ENABLE)
+a_P382,P382,assert,protocol,,,spec 4.1,,mode == 0 && !tx_active && !rx_active |=> !bus_start && !tx_active && !rx_active
+act_a_P382,P382,activation,covers,,,spec 4.1,,mode == 0 && !tx_active && !rx_active
+c_P397,P397,cover,covers,,,"spec 4.4, 5.4",,(tx_ack && core_RESPONSE) ##[1:$] (mode == 1 && bus_start) ##[1:$] rx_phases
+c_P405,P405,cover,covers,,,"spec 4.3, 5.4",,mode == 2 && tx_ack && TIMEOUT_CONFIG != 0 && !SDA_ENABLE
+a_P406,P406,assert,protocol,,,"spec 3, 4.3, 5.4",,mode == 2 && tx_ack && TIMEOUT_CONFIG != 0 |-> !SDA_ENABLE
+act_a_P406,P406,activation,covers,,,"spec 3, 4.3, 5.4",,mode == 2 && tx_ack && TIMEOUT_CONFIG != 0
+a_P407,P407,assert,protocol,,open Vplan wording,"spec 4.1, 4.5, 5.4",,"cfg_write && PWDATA[1:0] inside {2'd0,2'd3} |=> !SDA_ENABLE"
+act_a_P407,P407,activation,covers,,open Vplan wording,"spec 4.1, 4.5, 5.4",,"cfg_write && PWDATA[1:0] inside {2'd0,2'd3}"
+a_P408,P408,assert,protocol,,,"spec 4.6, 5.4, 7",Checks connectivity. Qualifier polarity remains open.,(tx_ack || rx_ack) |-> SDA_ENABLE == core_ENABLE_SDA
+act_a_P408,P408,activation,covers,,,"spec 4.6, 5.4, 7",Checks connectivity. Qualifier polarity remains open.,(tx_ack || rx_ack)
+c_P409,P409,cover,covers,,,"spec 4.6, 7",,(!PRESETn && tx_ack) ##1 (!tx_active && !rx_active)
+a_P411,P411,assert,protocol,,,"spec 4.1, 4.5, 5.4",,"mode inside {2'd0,2'd3} && !tx_active && !rx_active |=> mode != $past(mode) || $stable(SDA_ENABLE)"
+act_a_P411,P411,activation,covers,,,"spec 4.1, 4.5, 5.4",,"mode inside {2'd0,2'd3} && !tx_active && !rx_active"
+a_P424,P424,assert,protocol,new,,"spec 4.1, 4.3, 5.4",,mode == 2 && (tx_bits || tx_start || tx_stop) |-> SDA == tx_sda
+act_a_P424,P424,activation,covers,new,,"spec 4.1, 4.3, 5.4",,mode == 2 && (tx_bits || tx_start || tx_stop)
+a_P425,P425,assert,protocol,,open Vplan wording,"spec 4.3, 8, I2C4",,mode == 2 && tx_bits && tx_scl |-> tx_sda == TX_DATA_OUT[tx_msb_index]
+act_a_P425,P425,activation,covers,,open Vplan wording,"spec 4.3, 8, I2C4",,mode == 2 && tx_bits && tx_scl
+c_P427,P427,cover,covers,,,spec 4.3,,(mode == 2) throughout ((!tx_active && tx_pending && TIMEOUT_CONFIG != 0) ##[1:$] tx_phases)
+c_P428,P428,cover,covers,,,spec 4.3,,(mode == 2 && tx_ack && core_RESPONSE) ##[1:$] ((core_state_tx == NACK) && bus_start)
+c_P429,P429,cover,covers,,,"spec 4.1, 5.4",,(cfg_write && (PWDATA[13:2] <= 3 || PWDATA[13:2] >= 1366)) ##[1:$] (mode == 2 && tx_active && $changed(tx_sda))
+a_P440,P440,assert,protocol,new,,"spec 4.1, 4.3, 4.4",,"mode == 2 && !rx_active && !rx_f_full |=> !rx_active && $stable({rx_sda,rx_scl,core_count_receive_data})"
+act_a_P440,P440,activation,covers,new,,"spec 4.1, 4.3, 4.4",,mode == 2 && !rx_active && !rx_f_full
+a_P441,P441,assert,protocol,new,,"spec 4.1, 4.3, 5.4",,mode == 2 && (tx_start || tx_bits || tx_stop) |-> SDA == tx_sda
+act_a_P441,P441,activation,covers,new,,"spec 4.1, 4.3, 5.4",,mode == 2 && (tx_start || tx_bits || tx_stop)
+a_P443,P443,assert,protocol,,,"spec 4.1, 4.4",,"mode == 0 && !rx_active |=> !rx_active && $stable({rx_sda,rx_scl,core_count_receive_data})"
+act_a_P443,P443,activation,covers,,,"spec 4.1, 4.4",,mode == 0 && !rx_active
+a_P444,P444,assert,protocol,,,"spec 4.6, 7",,(PRESETn && (rx_active || core_count_receive_data != 0)) ##1 !PRESETn ##1 PRESETn |-> !rx_active && core_count_receive_data == 0 ##1 ($past(bus_start) || !rx_active)
+act_a_P444,P444,activation,covers,,,"spec 4.6, 7",,(PRESETn && (rx_active || core_count_receive_data != 0)) ##1 !PRESETn ##1 PRESETn
+a_P463,P463,assert,protocol,,,"spec 5.1, 6.1, 6.3",,TIMEOUT_CONFIG == apb_INTERNAL_I2C_REGISTER_TIMEOUT && TIMEOUT_CONFIG == core_TIMEOUT_TX
+a_P464,P464,assert,protocol,,,"spec 3.1, 4.1",,access_phase && !PWRITE && PADDR == 12 |-> !TX_WRITE_ENA && !RX_RD_EN ##1 $stable(TIMEOUT_CONFIG)
+act_a_P464,P464,activation,covers,,,"spec 3.1, 4.1",,access_phase && !PWRITE && PADDR == 12
+a_P480,P480,assert,protocol,,,"spec 3.1, 5.2, AMBA APB",,"setup_phase && tx_addr && !TX_RD_EN |-> !TX_WRITE_ENA ##1 $stable({tx_wr_ptr,tx_counter})"
+act_a_P480,P480,activation,covers,,,"spec 3.1, 5.2, AMBA APB",,setup_phase && tx_addr && !TX_RD_EN
+a_P481,P481,assert,protocol,,,"spec 3.1, 4.1, 5.2",,access_phase && !tx_addr && !TX_RD_EN |-> !TX_WRITE_ENA ##1 $stable(tx_wr_ptr)
+act_a_P481,P481,activation,covers,,,"spec 3.1, 4.1, 5.2",,access_phase && !tx_addr && !TX_RD_EN
+a_P482,P482,assert,protocol,,,"spec 5.3, 6.2, FIFO Queue Semantics",,tx_wr_ptr == 15 && tx_push_valid && !tx_rd_en |=> tx_wr_ptr == 0 && tx_mem[511:480] == $past(TX_DATA_IN)
+act_a_P482,P482,activation,covers,,,"spec 5.3, 6.2, FIFO Queue Semantics",,tx_wr_ptr == 15 && tx_push_valid && !tx_rd_en
+a_P483,P483,assert,protocol,,,"spec 4.2, 5.3, 6.2, FIFO Queue Semantics",,tx_pair_order
+a_P484,P484,assert,protocol,,open Vplan wording,"spec 5.3, FIFO Queue Semantics",,"tx_wr_en && tx_rd_en && !tx_f_full && !tx_f_empty |=> $stable(tx_counter) && tx_mem[{$past(tx_wr_ptr),5'b0} +: 32] == $past(TX_DATA_IN)"
+act_a_P484,P484,activation,covers,,open Vplan wording,"spec 5.3, FIFO Queue Semantics",,tx_wr_en && tx_rd_en && !tx_f_full && !tx_f_empty
+a_P485,P485,assert,protocol,,,"spec 4.6, 5.3, 7",,(!PRESETn && TX_WRITE_ENA) ##1 PRESETn |-> fifo_tx_reset_ok
+act_a_P485,P485,activation,covers,,,"spec 4.6, 5.3, 7",,(!PRESETn && TX_WRITE_ENA) ##1 PRESETn
+c_P488,P488,cover,covers,,,"spec 5.3, FIFO Queue Semantics",,tx_wr_en && tx_rd_en && !tx_f_full && !tx_f_empty
+a_P497,P497,assert,protocol,,open Vplan wording,"spec 5.3, FIFO Queue Semantics",,tx_f_full && tx_wr_en && tx_rd_en |=> tx_counter == 14 && tx_rd_ptr == ($past(tx_rd_ptr)+4'd1)
+act_a_P497,P497,activation,covers,,open Vplan wording,"spec 5.3, FIFO Queue Semantics",,tx_f_full && tx_wr_en && tx_rd_en
+a_P497_2,P497,assert,protocol,,open Vplan wording,"spec 5.3, FIFO Queue Semantics",,tx_f_empty && tx_wr_en && tx_rd_en |=> tx_counter == 1 && TX_DATA_OUT == $past(TX_DATA_IN)
+act_a_P497_2,P497,activation,covers,,open Vplan wording,"spec 5.3, FIFO Queue Semantics",,tx_f_empty && tx_wr_en && tx_rd_en
+a_P498,P498,assert,protocol,,open Vplan wording,"spec 4.3, 5.4",,mode == 2 && tx_response_complete && core_RESPONSE |=> $stable(tx_rd_ptr) && !TX_RD_EN
+act_a_P498,P498,activation,covers,,open Vplan wording,"spec 4.3, 5.4",,mode == 2 && tx_response_complete && core_RESPONSE
+a_P499,P499,assert,protocol,,,"spec 4.2, 5.3, FIFO Queue Semantics",,!tx_f_empty && !TX_RD_EN && TX_WRITE_ENA |=> $stable(TX_DATA_OUT)
+act_a_P499,P499,activation,covers,,,"spec 4.2, 5.3, FIFO Queue Semantics",,!tx_f_empty && !TX_RD_EN && TX_WRITE_ENA
+a_P500,P500,assert,protocol,,,"spec 3.1, 4.6, 5.3, 7",,!PRESETn |=> fifo_tx_reset_ok
+act_a_P500,P500,activation,covers,,,"spec 3.1, 4.6, 5.3, 7",,!PRESETn
+a_P500_2,P500,assert,protocol,,,"spec 3.1, 4.6, 5.3, 7",,tx_f_empty && tx_push_valid && !tx_rd_en |=> !tx_f_empty && TX_DATA_OUT == $past(PWDATA)
+act_a_P500_2,P500,activation,covers,,,"spec 3.1, 4.6, 5.3, 7",,tx_f_empty && tx_push_valid && !tx_rd_en
+c_P502,P502,cover,covers,,,spec 5.3,,(tx_f_full && TX_WRITE_ENA && TX_RD_EN) ##1 $changed(tx_rd_ptr)
+a_P514,P514,assert,protocol,,open Vplan wording,"spec 5.3, FIFO2",,tx_f_empty && TX_WRITE_ENA && TX_RD_EN |=> tx_counter == 1 && !tx_f_empty
+act_a_P514,P514,activation,covers,,open Vplan wording,"spec 5.3, FIFO2",,tx_f_empty && TX_WRITE_ENA && TX_RD_EN
+a_P515,P515,assert,protocol,,,"spec 3.1, 4.1, 4.5, 5.3",,tx_f_empty && accepted && tx_addr && !TX_RD_EN |=> !tx_f_empty && tx_counter == 1
+act_a_P515,P515,activation,covers,,,"spec 3.1, 4.1, 4.5, 5.3",,tx_f_empty && accepted && tx_addr && !TX_RD_EN
+a_P534,P534,assert,protocol,,,"spec 5.1, 5.3",,core_tx_full == w_full && w_full == tx_f_full && !(tx_f_full && tx_f_empty)
+a_P535,P535,assert,protocol,,,"spec 5.3, 6.2, FIFO Queue Semantics",,tx_f_full && TX_RD_EN && !TX_WRITE_ENA |=> !tx_f_full && tx_counter == 14
+act_a_P535,P535,activation,covers,,,"spec 5.3, 6.2, FIFO Queue Semantics",,tx_f_full && TX_RD_EN && !TX_WRITE_ENA
+a_P536,P536,assert,protocol,,,"spec 4.1, 4.3",,mode == 0 && !tx_active && tx_f_full |-> next_tx == IDLE
+act_a_P536,P536,activation,covers,,,"spec 4.1, 4.3",,mode == 0 && !tx_active && tx_f_full
+a_P557,P557,assert,protocol,new,,spec 4.3,,mode == 2 && tx_stop && TX_RD_EN && !core_RESPONSE |=> !TX_RD_EN until !tx_stop
+act_a_P557,P557,activation,covers,new,,spec 4.3,,mode == 2 && tx_stop && TX_RD_EN && !core_RESPONSE
+a_P558,P558,assert,protocol,,,"spec 4.1, 4.3, 4.4",,mode == 1 && !tx_active && tx_pending |=> !tx_active && !TX_RD_EN
+act_a_P558,P558,activation,covers,,,"spec 4.1, 4.3, 4.4",,mode == 1 && !tx_active && tx_pending
+a_P580,P580,assert,protocol,,,"spec 3.1, 5.2",,TX_WRITE_ENA |-> PREADY && !RX_RD_EN
+act_a_P580,P580,activation,covers,,,"spec 3.1, 5.2",,TX_WRITE_ENA
+a_P606,P606,assert,protocol,new,,"spec 4.1, 4.4, 5.4",,"mode inside {2'd0,2'd2} && !rx_active |=> !rx_active && $stable(core_count_receive_data)"
+act_a_P606,P606,activation,covers,new,,"spec 4.1, 4.4, 5.4",,"mode inside {2'd0,2'd2} && !rx_active"
+c_P615,P615,cover,covers,,,spec 4.3,,mode == 2 && core_state_tx == NACK && core_count_receive_data == 0 && $changed(core_count_send_data)
+a_P626,P626,assert,protocol,,,"spec 4.4, 5.4",,mode == 1 && core_state_rx == DELAY_BYTES && core_count_receive_data < divisor |=> $stable(core_count_rx)
+act_a_P626,P626,activation,covers,,,"spec 4.4, 5.4",,mode == 1 && core_state_rx == DELAY_BYTES && core_count_receive_data < divisor
+a_P649,P649,assert,protocol,,,"spec 4.3, I2C3",,tx_bits && tx_scl && $past(tx_scl) |-> $stable(tx_sda)
+act_a_P649,P649,activation,covers,,,"spec 4.3, I2C3",,tx_bits && tx_scl && $past(tx_scl)
+c_P656,P656,cover,covers,,,"spec 4.3, 4.5",,mode == 2 && !tx_active && tx_pending && timeout_count >= TIMEOUT_CONFIG && $changed(core_count_send_data)
+a_P667,P667,assert,protocol,,open Vplan wording,"spec 4.3, 4.5",,(mode == 2 && !tx_active && tx_pending && timeout_count == TIMEOUT_CONFIG && !SDA && !SCL) ##[1:$] (SDA && SCL && mode == 2) |-> s_eventually tx_start
+act_a_P667,P667,activation,covers,,open Vplan wording,"spec 4.3, 4.5",,(mode == 2 && !tx_active && tx_pending && timeout_count == TIMEOUT_CONFIG && !SDA && !SCL) ##[1:$] (SDA && SCL && mode == 2)
+c_P672,P672,cover,covers,,,"spec 4.1, 4.3, 4.5",,ready_to_transmit ##1 tx_start
+a_P683,P683,assert,protocol,,,"spec 4.3, 5.4",,mode == 2 && (tx_bits || (tx_ack && !tx_response_complete)) |=> $stable(core_count_tx)
+act_a_P683,P683,activation,covers,,,"spec 4.3, 5.4",,mode == 2 && (tx_bits || (tx_ack && !tx_response_complete))
+c_P688,P688,cover,covers,,,"spec 4.1, 5.4",,(mode == 2 && divisor <= 3 && tx_start) ##[1:$] (tx_bits && core_count_tx == 3)
+c_P726,P726,cover,covers,,,"spec 5.3, FIFO Queue Semantics",,(tx_push_valid && tx_wr_ptr == 15) ##1 (tx_wr_ptr == 0 && tx_counter == tx_distance) ##[1:$] (tx_pop_valid && tx_rd_ptr == 15) ##1 (tx_rd_ptr == 0 && tx_counter == tx_distance)
+a_P730,P730,assert,protocol,,,"spec 4.1, 4.4, 4.5",,"mode == 3 && !rx_active |=> !rx_active && $stable({rx_sda,rx_scl,core_count_receive_data})"
+act_a_P730,P730,activation,covers,,,"spec 4.1, 4.4, 4.5",,mode == 3 && !rx_active
+a_P733,P733,assert,protocol,,,"spec 3.1, 4.1, 4.5, 5.2, AMBA APB",,mode != 3 && setup_phase && cfg_addr && PWDATA[1:0] == 3 |=> !error && !PSLVERR
+act_a_P733,P733,activation,covers,,,"spec 3.1, 4.1, 4.5, 5.2, AMBA APB",,mode != 3 && setup_phase && cfg_addr && PWDATA[1:0] == 3
+a_P734,P734,assert,protocol,,,"spec 3.1, 4.1, 4.5, 5.2",,"!cfg_write |=> $stable({error,PSLVERR})"
+act_a_P734,P734,activation,covers,,,"spec 3.1, 4.1, 4.5, 5.2",,!cfg_write
+a_P735,P735,assert,protocol,,,"spec 4.1, 4.5, 4.6, 7",,$rose(PRESETn) |-> mode == 0 && !error && !PSLVERR
+act_a_P735,P735,activation,covers,,,"spec 4.1, 4.5, 4.6, 7",,$rose(PRESETn)
+a_P736,P736,assert,protocol,,open Vplan wording,"spec 4.1, 4.5, 4.6",,cfg_write && PWDATA[1:0] == 3 && (tx_active || rx_active) |=> error && PSLVERR && !TX_RD_EN
+act_a_P736,P736,activation,covers,,open Vplan wording,"spec 4.1, 4.5, 4.6",,cfg_write && PWDATA[1:0] == 3 && (tx_active || rx_active)
+c_P740,P740,cover,covers,,,"spec 4.5, 4.6, 7",,(PRESETn && mode == 3 && error && PSLVERR) ##1 !PRESETn ##[1:$] (PRESETn && mode == 0 && !error && !PSLVERR)
+a_P757,P757,assert,protocol,,,"spec 5.3, 6.2",,!TX_RD_EN |=> $stable(tx_rd_ptr)
+act_a_P757,P757,activation,covers,,,"spec 5.3, 6.2",,!TX_RD_EN
+a_P757_2,P757,assert,protocol,,,"spec 5.3, 6.2",,!RX_RD_EN |=> $stable(rx_rd_ptr)
+act_a_P757_2,P757,activation,covers,,,"spec 5.3, 6.2",,!RX_RD_EN
+c_P762,P762,cover,covers,,,spec 4.3,,(mode == 2 && core_state_tx == ACK_D1 && tx_response_complete && !core_RESPONSE && tx_pending) ##1 TX_RD_EN ##1 (tx_rd_ptr == $past(tx_rd_ptr) + 4'd1)
+a_P794,P794,assert,protocol,new,,spec 4.4,This sample is a candidate valid-START context. Independent frame qualification is missing.,mode == 1 && rx_start && core_count_receive_data == divisor && RX_DATA_IN[1:0] != 0 |=> core_state_rx == 6'd2
+act_a_P794,P794,activation,covers,new,,spec 4.4,This sample is a candidate valid-START context. Independent frame qualification is missing.,mode == 1 && rx_start && core_count_receive_data == divisor && RX_DATA_IN[1:0] != 0
+a_P864,P864,assert,protocol,,open Vplan wording,"spec 4.1, 4.3, 5.4, I2C2, I2C3",,mode == 2 && divisor == 0 && $rose(tx_start) |-> strong((tx_start && bus_start)[->1] ##[1:$] (core_state_tx == ACK_CTL) ##[1:$] (core_state_tx == ACK_ADDR) ##[1:$] (core_state_tx == ACK_D0) ##[1:$] (core_state_tx == ACK_D1) ##[1:$] (tx_stop && bus_stop))
+act_a_P864,P864,activation,covers,,open Vplan wording,"spec 4.1, 4.3, 5.4, I2C2, I2C3",,mode == 2 && divisor == 0 && $rose(tx_start)
+a_P893,P893,assert,protocol,,,"spec 5.3, FIFO1",,tx_push_valid && !tx_rd_en |-> tx_next_count == tx_counter + 4'd1
+act_a_P893,P893,activation,covers,,,"spec 5.3, FIFO1",,tx_push_valid && !tx_rd_en
+a_P894,P894,assert,protocol,,,"spec 5.3, FIFO1",,tx_pop_valid && !tx_wr_en |-> tx_next_count == tx_counter - 4'd1
+act_a_P894,P894,activation,covers,,,"spec 5.3, FIFO1",,tx_pop_valid && !tx_wr_en
+a_P895,P895,assert,protocol,MM-12,,"spec 5.3, FIFO1",,tx_f_full && tx_wr_en && !tx_rd_en |-> tx_next_count == 15 ##1 (tx_counter == 15 && tx_f_full)
+act_a_P895,P895,activation,covers,MM-12,,"spec 5.3, FIFO1",,tx_f_full && tx_wr_en && !tx_rd_en
+a_P896,P896,assert,protocol,MM-12,,"spec 5.3, FIFO1",,rx_f_empty && rx_rd_en && !rx_wr_en |-> rx_next_count == 0 ##1 (rx_counter == 0 && rx_f_empty)
+act_a_P896,P896,activation,covers,MM-12,,"spec 5.3, FIFO1",,rx_f_empty && rx_rd_en && !rx_wr_en
+a_P897,P897,assert,protocol,,,"spec 5.3, FIFO1",,rx_push_valid && !rx_rd_en |-> rx_next_count == rx_counter + 4'd1
+act_a_P897,P897,activation,covers,,,"spec 5.3, FIFO1",,rx_push_valid && !rx_rd_en
+a_P898,P898,assert,protocol,MM-12,,"spec 4.6, 5.3, 7",,!PRESETn && tx_counter > 0 |=> fifo_tx_reset_ok
+act_a_P898,P898,activation,covers,MM-12,,"spec 4.6, 5.3, 7",,!PRESETn && tx_counter > 0
+a_P899,P899,assert,protocol,,,"spec 5.3, FIFO1",,!tx_accounting_contaminated && !(tx_wr_en && tx_rd_en) |=> tx_counter == tx_distance
+act_a_P899,P899,activation,covers,,,"spec 5.3, FIFO1",,!tx_accounting_contaminated && !(tx_wr_en && tx_rd_en)
+a_P900,P900,assert,protocol,,,"spec 4.5, 5.3",,tx_f_empty && tx_push_valid && !tx_rd_en |-> tx_next_count == 1 ##1 (tx_counter == 1 && !INT_TX)
+act_a_P900,P900,activation,covers,,,"spec 4.5, 5.3",,tx_f_empty && tx_push_valid && !tx_rd_en
+c_P903,P903,cover,covers,,,spec 5.3,,(tx_push_valid && !tx_rd_en && tx_next_count == tx_counter+4'd1) ##1 (!tx_wr_en && !tx_rd_en) ##1 (tx_pop_valid && !tx_wr_en && tx_next_count == tx_counter-4'd1)
+c_P904,P904,cover,covers,,,"spec 4.5, 5.3",,tx_f_full ##[1:$] (tx_push_valid && tx_wr_ptr == 15) ##1 (tx_wr_ptr == 0) ##[1:$] (tx_pop_valid && tx_rd_ptr == 15) ##1 (tx_rd_ptr == 0)
+a_P921,P921,assert,protocol,,,"spec 5.3, 6.2",,!TX_WRITE_ENA |=> $stable(tx_wr_ptr)
+act_a_P921,P921,activation,covers,,,"spec 5.3, 6.2",,!TX_WRITE_ENA
+c_OBS_RX_PUSH,OBS-RX-PUSH,cover,covers,,,,"MM-2 activation probe for any RX FIFO write after reset, independent of whether a peer frame completes.",RX_WRITE_ENA
+c_OBS_TX_NACK,OBS-TX-NACK,cover,covers,,,,"MM-7, MM-8, MM-9, MM-10 and MM-31 integrated reachability probe with native line resolution.",core_state_tx == NACK
+c_OBS_RX_NACK,OBS-RX-NACK,cover,covers,,,,MM-5 integrated reachability probe with native line resolution.,core_state_rx == NACK
+c_OBS_TX_IDLE_EXIT,OBS-TX-IDLE-EXIT,cover,covers,,,,MM-1 activation probe. TX mode and timeout qualify the antecedent before the sampled IDLE exit.,(mode == 2 && !tx_active && tx_pending && timeout_count < TIMEOUT_CONFIG) ##1 tx_start
+m_ENV_3,ENV-3,assume,assumptions,,,"§4.6, §7",,ONE_RESET && PRESETn |=> PRESETn
+m_ENV_4,ENV-4,assume,assumptions,,,"AMBA APB Protocol Specification, §3, §3.1",,APB_AGENT && $rose(PSELx) |-> !PENABLE
+m_ENV_4_2,ENV-4,assume,assumptions,,,"AMBA APB Protocol Specification, §3, §3.1",,APB_AGENT && setup_phase |=> access_phase
+m_ENV_4_3,ENV-4,assume,assumptions,,,"AMBA APB Protocol Specification, §3, §3.1",,APB_AGENT && access_phase && !PREADY |=> access_phase
+m_ENV_4_4,ENV-4,assume,assumptions,,,"AMBA APB Protocol Specification, §3, §3.1",,APB_AGENT && accepted |=> !PENABLE
+m_ENV_4_5,ENV-4,assume,assumptions,,,"AMBA APB Protocol Specification, §3, §3.1",,APB_AGENT && $rose(PRESETn) |-> !PENABLE
+m_ENV_5,ENV-5,assume,assumptions,,,"AMBA APB Protocol Specification, §3.1",,"APB_AGENT && (setup_phase || (access_phase && !PREADY)) |=> $stable({PADDR,PWRITE}) && (!$past(PWRITE) || $stable(PWDATA))"
+m_ENV_6,ENV-6,assume,assumptions,,,"§3.1, §4.1, §8",,LEGAL_OPS && PSELx |-> legal
+m_ENV_7,ENV-7,assume,assumptions,,,§4.6,,RUN_INIT && PSELx && (tx_addr || rx_addr) |-> saw_config && saw_timeout
+m_ENV_7_2,ENV-7,assume,assumptions,,,§4.6,,RUN_INIT && serial_frame |-> !cfg_write
+m_ENV_8,ENV-8,assume,assumptions,,,"§4.1, §4.5, §4.6",,NO_ZERO_TIMEOUT && timeout_write |-> |PWDATA[13:0]
+m_ENV_17,ENV-17,assume,assumptions,,,"§3.1, §4.2, §4.5",,FAIR_RX_READ && !INT_RX |-> s_eventually (accepted && rx_addr)

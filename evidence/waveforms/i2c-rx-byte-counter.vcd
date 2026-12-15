@@ -1,0 +1,820 @@
+$date
+	unknown
+$end
+$version
+	VC Formal V-2023.12-SP2-9
+$end
+$timescale
+	1ns
+$end
+$scope module i2c $end
+$scope module sva_checker $end
+$upscope $end
+$upscope $end
+$scope module i2c $end
+$var wire 32 % PADDR [31:0] $end
+$var wire 1 & PWRITE $end
+$var wire 1 ' PENABLE $end
+$var wire 1 ( PSELx $end
+$var wire 1 ) PREADY $end
+$var wire 14 * REGISTER_CONFIG [13:0] $end
+$var wire 1 + error $end
+$var wire 1 , PSLVERR $end
+$var wire 1 / INT_RX $end
+$var wire 1 2 INT_TX $end
+$var wire 32 3 RX_DATA_OUT [31:0] $end
+$var wire 32 4 PRDATA [31:0] $end
+$var wire 1 5 SDA_ENABLE $end
+$var wire 1 6 SCL_ENABLE $end
+$var wire 1 8 SDA $end
+$var wire 1 : SCL $end
+$var wire 1 ; PCLK $end
+$var wire 1 < PRESETn $end
+$var wire 1 = RESET_N $end
+$var wire 32 > PWDATA [31:0] $end
+$var wire 32 ? TX_DATA_IN [31:0] $end
+$var wire 1 @ TX_WRITE_ENA $end
+$var wire 1 A RX_RD_EN $end
+$var wire 1 C RX_WRITE_ENA $end
+$var wire 32 E TX_DATA_OUT [31:0] $end
+$var wire 14 G TIMEOUT_CONFIG [13:0] $end
+$var wire 1 H TX_RD_EN $end
+$var wire 32 K RX_DATA_IN [31:0] $end
+$scope module DUT_FIFO_TX $end
+$var reg 4 L counter [3:0] $end
+$var wire 1 M f_empty $end
+$var wire 1 N f_full $end
+$var reg 4 ` rd_ptr [3:0] $end
+$var reg 4 b wr_ptr [3:0] $end
+$var wire 1 c rd_en $end
+$var wire 1 d wr_en $end
+$var reg 4 e w_counter [3:0] $end
+$upscope $end
+$scope module DUT_FIFO_RX $end
+$var reg 4 j counter [3:0] $end
+$var wire 1 k f_empty $end
+$var reg 4 | rd_ptr [3:0] $end
+$var wire 1 ~ f_full $end
+$var wire 1 "! wr_en $end
+$var reg 4 #! wr_ptr [3:0] $end
+$var wire 1 $! rd_en $end
+$var reg 4 %! w_counter [3:0] $end
+$upscope $end
+$scope module DUT_APB $end
+$var wire 32 *! PADDR [31:0] $end
+$var wire 1 +! PWRITE $end
+$var wire 1 ,! PENABLE $end
+$var wire 1 -! PSELx $end
+$var wire 1 0! PREADY $end
+$var wire 1 3! PSLVERR $end
+$var wire 1 5! INT_RX $end
+$var wire 1 7! INT_TX $end
+$var wire 32 9! PRDATA [31:0] $end
+$var wire 32 :! PWDATA [31:0] $end
+$var wire 1 =! PRESETn $end
+$var wire 1 >! PCLK $end
+$upscope $end
+$scope module DUT_I2C_INTERNAL_RX_TX $end
+$var wire 14 ?! DATA_CONFIG_REG [13:0] $end
+$var reg 6 E! state_rx [5:0] $end
+$var reg 6 F! state_tx [5:0] $end
+$var reg 1 I! SDA_OUT_RX $end
+$var reg 1 J! SDA_OUT $end
+$var reg 1 K! BR_CLK_O $end
+$var reg 1 L! BR_CLK_O_RX $end
+$var wire 1 R! SDA $end
+$var reg 2 S! count_tx [1:0] $end
+$var reg 1 U! RESPONSE $end
+$var reg 12 V! count_receive_data [11:0] $end
+$var reg 2 W! count_rx [1:0] $end
+$var reg 12 X! count_timeout [11:0] $end
+$var wire 14 Y! TIMEOUT_TX [13:0] $end
+$var wire 1 Z! PRESETn $end
+$var wire 1 [! PCLK $end
+$var wire 6 \! next_state_rx [5:0] $end
+$var wire 1 ]! SCL $end
+$var reg 12 ^! count_send_data [11:0] $end
+$var wire 6 _! next_state_tx [5:0] $end
+$upscope $end
+$scope module sva_checker $end
+$var wire 1 `! RESET_N $end
+$var wire 32 a! TX_DATA_IN [31:0] $end
+$var wire 1 b! TX_WRITE_ENA $end
+$var wire 1 c! RX_RD_EN $end
+$var wire 32 e! RX_DATA_OUT [31:0] $end
+$var wire 1 f! RX_WRITE_ENA $end
+$var wire 1 g! error $end
+$var wire 1 (" core_ERROR $end
+$var wire 2 ," core_count_tx [1:0] $end
+$var wire 1 ^" PRESETn $end
+$var wire 1 f" PREADY $end
+$var wire 1 g" PENABLE $end
+$var wire 1 h" PSELx $end
+$var wire 1 m" PWRITE $end
+$var wire 32 n" PADDR [31:0] $end
+$var wire 12 8# divisor [11:0] $end
+$var wire 6 ;# core_state_tx [5:0] $end
+$var wire 1 H# SDA $end
+$var wire 1 I# SCL $end
+$var wire 1 L# bus_start $end
+$var wire 1 d$ tx_scl $end
+$var wire 1 C% bus_stop $end
+$var wire 6 p% core_state_rx [5:0] $end
+$var wire 2 I& mode [1:0] $end
+$var wire 1 \& rx_push_valid $end
+$var wire 1 "' INT_RX $end
+$var wire 1 ^' PSLVERR $end
+$var wire 1 -) core_RESPONSE $end
+$var wire 12 T* core_count_receive_data [11:0] $end
+$var wire 2 W* core_count_rx [1:0] $end
+$var wire 4 E+ rx_wr_ptr [3:0] $end
+$var wire 4 F+ rx_rd_ptr [3:0] $end
+$var wire 4 G+ rx_counter [3:0] $end
+$var wire 1 J+ INT_TX $end
+$var wire 4 L+ tx_wr_ptr [3:0] $end
+$var wire 4 M+ tx_rd_ptr [3:0] $end
+$var wire 4 N+ tx_counter [3:0] $end
+$var wire 14 Z+ REGISTER_CONFIG [13:0] $end
+$var wire 14 [+ TIMEOUT_CONFIG [13:0] $end
+$var wire 4 ]+ rx_distance [3:0] $end
+$var wire 4 t+ tx_distance [3:0] $end
+$var wire 12 u+ core_count_timeout [11:0] $end
+$var wire 14 v+ timeout_count [13:0] $end
+$var wire 1 |+ tx_ordered $end
+$var wire 1 ~+ tx_pop_valid $end
+$var wire 1 ", tx_push_valid $end
+$var wire 1 *, PCLK $end
+$var wire 1 v, tx_sda $end
+$var wire 32 !- TX_DATA_OUT [31:0] $end
+$var wire 32 J. PWDATA [31:0] $end
+$var wire 1 y/ TX_RD_EN $end
+$var wire 12 $0 core_count_send_data [11:0] $end
+$var wire 1 r0 ready_to_transmit $end
+$var wire 4 '1 tx_next_count [3:0] $end
+$var wire 4 <1 rx_next_count [3:0] $end
+$var wire 1 a2 rx_sda $end
+$var wire 1 b2 rx_scl $end
+$var wire 32 R3 RX_DATA_IN [31:0] $end
+$var wire 1 S5 SCL_ENABLE $end
+$var wire 1 V5 SDA_ENABLE $end
+$var wire 1 z5 rx_pop_valid $end
+$var wire 1 36 rx_ordered $end
+$var wire 32 66 PRDATA [31:0] $end
+$var reg 1 n9 tx_final_ack $end
+$var reg 1 o9 tx_frame_open $end
+$upscope $end
+$scope module _BM_CLKGEN_ $end
+$var wire 1 [< PCLK $end
+$upscope $end
+$scope module _BMC $end
+$upscope $end
+$scope module info $end
+$upscope $end
+$upscope $end
+$enddefinitions $end
+$dumpvars
+b00000000000000000000000000001000 %
+1)
+0A
+1[<
+1f"
+0z5
+1g"
+1h"
+b0000 b
+b000000 E!
+036
+b00000000000000000000000000000000 66
+b000000 F!
+0c
+1m"
+b00000000000000000000000000001000 n"
+b0000 E+
+b0000 F+
+0d
+0I!
+b0000 G+
+1J+
+b0000 L+
+b0000 M+
+b0000 N+
+1J!
+12
+0C
+b0000 e
+1K!
+b00000000000000 Z+
+b00000000000000 [+
+b0000 ]+
+0L!
+b000000 p%
+b0000 t+
+b000000000000 u+
+b00000000000000 v+
+0|+
+0~+
+0",
+1*,
+0o9
+0n9
+0R!
+b00000000000000 *
+b00000000000000000000000000000000 3
+b00000000000000000000000000000000 E
+b00 S!
+b0000 j
+0U!
+b000000000000 V!
+1k
+b00 W!
+b000000000000 X!
+b00000000000000 Y!
+0Z!
+b00 I&
+1v,
+b00000000000000000000000000000000 4
+b00000000000000 G
+1[!
+b000000000000 8#
+b00000000000000000000000000000000 !-
+b000000 \!
+0]!
+b000000 ;#
+b000000000000 ^!
+0\&
+0H
+b000000 _!
+1`!
+b00000000000000000000000000000110 a!
+0b!
+1&
+0+
+15
+0c!
+0H#
+0I#
+b00000000000000000000000000000000 e!
+0L#
+0f!
+0g!
+1"'
+06
+b00000000000000000000000000000000 K
+b00000000000000000000000000000110 J.
+b0000 L
+1V5
+0,
+0S5
+1M
+0^'
+0N
+b0000 |
+08
+0~
+b00000000000000000000000000000000 R3
+0y/
+b000000000000 $0
+0"!
+0b2
+0a2
+1'
+b0000 #!
+0$!
+0("
+b0000 %!
+b0000 <1
+b0000 '1
+0r0
+b00 ,"
+0:
+b00000000000000000000000000001000 *!
+1;
+1+!
+1,!
+1-!
+0-)
+0<
+10!
+1d$
+1(
+1/
+1=
+03!
+15!
+b00000000000000000000000000000110 >
+17!
+b00000000000000000000000000000000 9!
+b00000000000000000000000000000110 :!
+b00000000000000000000000000000110 ?
+0=!
+1>!
+b000000000000 T*
+0@
+b00000000000000 ?!
+b00 W*
+0^"
+b0000 `
+0C%
+$end
+#50
+0[<
+0*,
+0[!
+0`!
+0>!
+1=!
+1<
+1Z!
+0;
+0=
+1^"
+#100
+1[<
+b00000000000000000000000000001100 %
+1*,
+b000000000001 X!
+b00000000000110 *
+1[!
+1>!
+b000000000001 u+
+1`!
+b00000000000000000000000000001100 n"
+0=!
+0<
+0Z!
+b00000000000000000000000000001100 *!
+1;
+b10 I&
+1=
+b00000000000000000010000000000110 >
+b00000000000000000010000000000110 J.
+b00000000000000000010000000000110 :!
+b00000000000000000010000000000110 ?
+b00000000000110 Z+
+b00000000000001 v+
+b00000000000000000010000000000110 a!
+0^"
+b00000000000110 ?!
+b000000000001 8#
+b000001 \!
+#150
+0[<
+0*,
+0`!
+0[!
+0>!
+1=!
+1<
+1Z!
+0;
+0=
+1^"
+#200
+b000010 \!
+b00000000000000000000000000001000 %
+1[<
+b000001 E!
+1*,
+1`!
+b000000000001 V!
+b000000000000 X!
+b10000000000110 G
+1[!
+1>!
+b000000000000 u+
+b00000000000000000000000000001000 n"
+b10000000000110 [+
+0=!
+0<
+0Z!
+b00000000000000000000000000001000 *!
+1;
+0^"
+1=
+b10000000000110 Y!
+b00000000000000000000000000000010 J.
+b00000000000000000000000000000010 >
+b00000000000000000000000000000010 :!
+b00000000000000000000000000000010 ?
+b000001 p%
+b00000000000000000000000000000010 a!
+b000000000001 T*
+b00000000000000 v+
+#250
+0[<
+0*,
+0`!
+0[!
+0>!
+1=!
+1<
+1Z!
+0;
+1^"
+0=
+#300
+b000011 \!
+1[<
+b000010 E!
+1*,
+b00000000000010 *
+b000000000001 X!
+1>!
+1[!
+b000000000001 u+
+b000000000000 V!
+b000000000000 8#
+1;
+b00000000000000000000000000000001 J.
+b00000000000000000000000000000001 >
+b00000000000000000000000000000001 :!
+b000010 p%
+b00000000000000000000000000000001 ?
+b00000000000010 Z+
+b00000000000000000000000000000001 a!
+b000000000000 T*
+b00000000000010 ?!
+b00000000000001 v+
+#350
+0[<
+0*,
+0>!
+0[!
+0;
+#400
+1;
+b00000000000010 v+
+b000100 \!
+b00000000000000000000000000000000 %
+b000011 E!
+1[!
+1>!
+1*,
+1[<
+1R!
+1H#
+b00000000000000000000000000000000 n"
+b000000000010 u+
+b000000000010 X!
+18
+b00000000000001 ?!
+b0001 '1
+1:
+b00000000000001 *
+b00000000000000000000000000000000 *!
+b01 I&
+1d
+b0001 e
+1I#
+1b!
+b000011 p%
+1@
+b00000000000001 Z+
+1",
+1]!
+#450
+0;
+0[!
+0>!
+0*,
+0[<
+#500
+1[<
+1*,
+1>!
+1;
+b000100 E!
+1[!
+b000101 \!
+0J+
+b0001 L
+b0010 '1
+b00000000000000000000000000000010 R3
+0-!
+00!
+0(
+0M
+0)
+0f"
+b00000000000000000000000000000001 E
+0h"
+b0001 b
+07!
+b00000000000000000000000000000010 K
+b0001 L+
+b0001 N+
+0d
+02
+b0010 e
+b0001 t+
+0",
+0@
+1|+
+b000001 _!
+b000100 p%
+0b!
+b00000000000000000000000000000001 !-
+#550
+0[<
+0*,
+0>!
+0[!
+0;
+#600
+1;
+1[!
+0R!
+1>!
+1*,
+1[<
+1`!
+b000101 E!
+b000110 \!
+08
+0H#
+0=!
+0<
+0Z!
+0+!
+b000000000001 $0
+b00000000000000000000000000000110 R3
+1=
+0^"
+0J!
+b000001 F!
+0m"
+b00000000000000000000000000000110 K
+1L#
+0&
+b000101 p%
+b000000000001 ^!
+0v,
+b000001 ;#
+#650
+0[!
+0;
+0[<
+0>!
+0*,
+0`!
+1=!
+1<
+1Z!
+1^"
+0=
+#700
+1[!
+1;
+1[<
+1>!
+1*,
+b000110 E!
+b000111 \!
+b00010000000000000000000000000000 n"
+b000000000000 u+
+b000000000000 X!
+b000000000000 $0
+b00010000000000000000000000000000 %
+b00010000000000000000000000000000 *!
+1o9
+b000110 p%
+b00000000000000 v+
+0L#
+b000000000000 ^!
+b000010 _!
+#750
+0[!
+0[<
+0;
+0*,
+0>!
+#800
+1*,
+1;
+0<
+1[<
+b000111 E!
+1`!
+1[!
+0=!
+b001000 \!
+0Z!
+0^"
+1=
+b000010 F!
+1>!
+b000111 p%
+b000011 _!
+b000010 ;#
+#850
+1<
+0*,
+0;
+0[<
+0`!
+0[!
+1=!
+1Z!
+1^"
+0=
+0>!
+#900
+b000011 ;#
+1*,
+1;
+b001000 E!
+1[<
+1[!
+b001001 \!
+b000100 _!
+1-!
+1(
+1h"
+b000011 F!
+1>!
+b001000 p%
+#950
+0*,
+0;
+0[<
+0[!
+0>!
+#1000
+1>!
+1[<
+1;
+b000100 ;#
+1*,
+b001001 E!
+b001010 \!
+b000101 _!
+0-!
+0(
+b000100 F!
+0h"
+1[!
+b001001 p%
+#1050
+0>!
+0*,
+0;
+0[<
+0[!
+#1100
+1[!
+1;
+b00000000000000000000000000100001 a!
+1*,
+1m"
+b001010 E!
+b000101 ;#
+1>!
+1[<
+b100110 \!
+b00000000000000000000000000001000 n"
+b00000000000000000000000000100001 J.
+b00000000000000000000000000100001 ?
+1+!
+b00000000000000000000000000001000 %
+b00000000000000000000000000001000 *!
+1-!
+10!
+b000110 _!
+1(
+1&
+b00000000000000000000000000100001 :!
+1S5
+b00000000000000000000000000100001 >
+1)
+1f"
+16
+b001010 p%
+1h"
+b000101 F!
+#1150
+0[!
+0;
+0*,
+0>!
+0[<
+#1200
+1*,
+b000110 ;#
+b100110 E!
+b00000000000000000000000000000001 a!
+1;
+1[!
+b00000000000000000000000000000001 J.
+b00000000000000000000000000000001 ?
+b000000001000 8#
+b00000000100001 ?!
+b00000000100001 *
+b00000000100001 Z+
+1[<
+b00000000000000000000000000000001 :!
+0S5
+b00000000000000000000000000000001 >
+1>!
+b100110 p%
+06
+b000110 F!
+#1250
+0*,
+0[!
+0[<
+0>!
+0;
+#1300
+1;
+1*,
+b000000000001 V!
+1>!
+b00000000000001 ?!
+b000000000001 T*
+0:
+b000000000001 $0
+b00000000000001 *
+0K!
+b00000000000001 Z+
+00!
+0-!
+0]!
+0d$
+1[<
+0I#
+b000000000000 8#
+0(
+1[!
+0)
+0f"
+b000000000001 ^!
+0h"
+#1350
+0*,
+0;
+0>!
+0[<
+0[!
+#1400
+0<
+1*,
+0^"
+1`!
+b000000000000 ^!
+b010100 \!
+0=!
+b01 W!
+b000000000000 V!
+b01 W*
+1[!
+1[<
+b000111 _!
+b000000000000 T*
+0Z!
+1>!
+1;
+b000000000000 $0
+1=
+#1450
+1<
+0*,
+1^"
+0`!
+1=!
+0[<
+0[!
+0=
+0;
+1Z!
+0>!
+#1500
+b000111 F!
+b010100 E!
+1*,
+b010101 \!
+b000111 ;#
+1>!
+1;
+1[!
+b010100 p%
+1[<
+b001000 _!
+#1550
+0[!
+0*,
+0;
+0>!
+0[<
+#1600
+b010101 p%
+b001000 ;#
+b010101 E!
+b001000 F!
+b001001 _!
+1>!
+b010110 \!
+1*,
+1[!
+1[<
+1;
+#1650

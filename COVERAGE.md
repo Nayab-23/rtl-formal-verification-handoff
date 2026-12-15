@@ -1,19 +1,33 @@
 # Formal verification coverage and limits
 
-The runs reached long UART transactions and TX FIFO boundaries in APB-to-I2C. The strongest coverage gap is I2C receive readback. The supplied RTL never raises the RX FIFO write-enable, so any scenario that depends on the FIFO containing a received word is unreachable after reset.
+## Current assertion runs
 
-| Design | Scenario reached | VC Formal evidence |
+| Suite and profile | Proven | Falsified | Vacuous | Inconclusive |
+| --- | ---: | ---: | ---: | ---: |
+| APB-to-I2C corner-case baseline | 113 | 26 | 28 | 6 |
+| UART-to-bus corner-case baseline, AW=16 | 46 | 89 | 2 | 11 |
+| UART-to-bus serialized corner-case run, AW=16 | 49 | 78 | 10 | 11 |
+| APB-to-I2C spec-and-RTL, APB-agent plus refined | 127 | 78 | 20 | 54 |
+
+The spec-and-RTL suite reached 77 explicit covers, proved 19 unreachable, and left 20 inconclusive. These cover counts exclude antecedent activation covers. Earlier suites and targeted profiles remain available in the [evidence index](verification/). The assertion counts apply to each checker and environment. Several properties can flag the same root cause.
+
+## Established coverage
+
+| Design | Scenario | Interpretation |
 | --- | --- | --- |
-| UART-to-bus parser | An auto-incrementing transaction at `0xFFFF` followed by one at `0x0000` | `COV-19`, depth 14 |
-| UART-to-bus parser | Complete 255- and 256-byte binary writes | `COV-18` at depth 1,041 and `COV-17` at depth 1,045 |
-| UART-to-bus parser | A delayed grant across two write payloads, and an ACK-enabled NOP arriving during an active text response | Archived rate-matched formal witnesses, independently reproduced in directed simulation |
-| APB-to-I2C | TX FIFO from empty to full and back to empty, plus write and read pointer wrap | Baseline `COV-18` at depth 59 and `COV-19` at depth 72 |
-| APB-to-I2C | Simultaneous TX FIFO read and write | `COV-24` reached at depth 33 in the baseline and was unreachable in the TX configuration profile |
+| UART | Auto-increment crossing `0xFFFF` to `0x0000` | The earlier `COV-19` reached depth 14 at `AW=16`. |
+| UART | 255- and 256-byte binary writes | The earlier focused held-address, immediate-grant witnesses reached depths 1041 and 1045. Some later long-transfer variants remained inconclusive. The focused witnesses apply to the exercised commands. |
+| UART | 100-clock input pacing with malformed commands, delayed grant and ACK overlap | Rate-matched formal evidence and directed simulation reproduced the concrete observations in the [issue register](README.md). Input pacing and overlap policy affect interpretation. |
+| APB-to-I2C | TX FIFO empty/full/drain and pointer wrap | The earlier baseline reached `COV-18` at depth 59 and `COV-19` at depth 72. These broader witnesses can include mode changes. |
+| APB-to-I2C | Concurrent TX FIFO operations | The earlier baseline reached simultaneous read/write. The spec-and-RTL suite and isolated FIFO fixture identified empty/full occupancy errors. |
+| APB-to-I2C | RX FIFO delivery and documented TX start | The focused reachability run found any RX FIFO write and an eligible TX start in documented mode `10` unreachable. Mode-held full-frame covers also found the corresponding blockage. |
+| APB-to-I2C | TX/RX NACK states | Both integrated activation probes were proved unreachable in the reported model. Retry-path code observations have a different evidence scope. |
 
-The two long UART witnesses used legal held-address writes with immediate grant. They establish that those transfer lengths can complete. Arbitrary combinations of long transfers, bus stalls, command overlap, and reset remain outside what those two witnesses establish.
+## What remains open
 
-For I2C, 11 covers reached in the baseline and became unreachable with their selected environment constraints enabled. The baseline witnesses establish reachability under the baseline model. The environment and peer-model limitations matter when interpreting serial phase coverage. In particular, the tests did not exercise end-to-end receive readback or subsequent RX FIFO corner cases.
+- The integrated APB-to-I2C proof does not include a separately controlled resolved peer driver. A four-state fixture reproduces line contention. End-to-end framing and relative-divisor comparisons still require suitable peer stimulus.
+- Access response policy, retry termination, divisor validity, reset payload values, live configuration behavior, and some UART overlap rules remain specification decisions. The issue register separates them from confirmed defects.
+- A shared canonical property preserves traceability to generated plan variants. Exact equivalence of every shared variant remains unverified.
+- Vacuity, unreachability, and solver timeouts have separate dispositions in the normalized result tables. SVA eventual progress obligations remain unbounded. Search budgets apply to the formal engine.
 
-A cover witness shows that a specific scenario is possible. The proof and counterexample results for individual assertions are recorded separately in the evidence files.
-
-[UART formal results](evidence/uart_formal_results.csv) · [I2C formal results](evidence/i2c_formal_results.csv) · [UART simulation log](evidence/uart_rate_repro.log) · [Issue report](README.md)
+[APB-to-I2C results](verification/apb_to_i2c/spec-rtl/formal_results.csv) · [UART corner-case results](verification/uart2bus/corner-case-rerun/formal_results.csv) · [Handoff](README.md)

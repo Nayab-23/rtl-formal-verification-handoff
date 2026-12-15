@@ -1,0 +1,42 @@
+
+  Summary Results
+   Property Summary: FPV
+   -----------------
+   > Assertion
+     - # found        : 2
+     - # proven       : 2
+
+   > Vacuity
+     - # found        : 6
+     - # non_vacuous  : 6
+
+   > Witness
+     - # found        : 6
+     - # covered      : 6
+
+   > Cover
+     - # found        : 1
+     - # covered      : 1
+
+   > Constraint
+     - # found        : 4
+
+
+  List Results
+   Property List:
+   --------------
+   > Assertion
+     # Assertion: 2
+     [  4] proven                   (non_vacuous)  -  uart_parser.u_props.ResetClearsState
+     [  6] proven                   (non_vacuous)  -  uart_parser.u_props.ResetRelease
+
+   > Cover
+     # Cover: 1
+     [  5] covered     (depth=5)                   -  uart_parser.u_props.ResetDuringCommand
+
+   > Constraint
+     # Constraint: 4
+     [  0] constrained              (non_vacuous)  -  uart_parser.u_props.ENV_2
+     [  1] constrained              (non_vacuous)  -  uart_parser.u_props.ENV_3_accept
+     [  2] constrained              (non_vacuous)  -  uart_parser.u_props.ENV_3_cause
+     [  3] constrained              (non_vacuous)  -  uart_parser.u_props.ENV_3_finish

@@ -1,0 +1,14 @@
+i2c.sva_checker.a_V_CC_21_P148
+i2c.sva_checker.act_a_V_CC_21_P148
+i2c.sva_checker.a_P14
+i2c.sva_checker.act_a_P14
+i2c.sva_checker.a_P352
+i2c.sva_checker.act_a_P352
+i2c.sva_checker.a_P444
+i2c.sva_checker.a_P864
+i2c.sva_checker.a_P899
+i2c.sva_checker.act_a_P899
+i2c.sva_checker.c_OBS_RX_PUSH
+i2c.sva_checker.c_OBS_TX_NACK
+i2c.sva_checker.c_OBS_RX_NACK
+i2c.sva_checker.c_OBS_TX_IDLE_EXIT

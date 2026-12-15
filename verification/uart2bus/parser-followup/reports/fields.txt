@@ -1,0 +1,116 @@
+
+  Summary Results
+   Property Summary: FPV
+   -----------------
+   > Assertion
+     - # found        : 62
+     - # proven       : 5
+     - # not_run      : 57
+
+   > Vacuity
+     - # found        : 28
+     - # non_vacuous  : 1
+     - # not_run      : 27
+
+   > Witness
+     - # found        : 64
+     - # not_run      : 59
+     - # covered      : 5
+
+   > Cover
+     - # found        : 3
+     - # not_run      : 3
+
+   > Constraint
+     - # found        : 3
+
+   > Disabled
+     - # found        : 3
+     - # assume       : 3
+
+
+  List Results
+   Property List:
+   --------------
+   > Assertion
+     # Assertion: 62
+     [   6] not_run                  (not_run)      -  uart_parser.u_props.MissingTextSeparator
+     [   7] not_run                  (not_run)      -  uart_parser.u_props.P_B1_10
+     [   8] not_run                                 -  uart_parser.u_props.P_B1_11
+     [   9] not_run                                 -  uart_parser.u_props.P_B1_12
+     [  10] not_run                                 -  uart_parser.u_props.P_B1_13
+     [  11] not_run                                 -  uart_parser.u_props.P_B1_14
+     [  12] not_run                  (not_run)      -  uart_parser.u_props.P_B1_145
+     [  13] not_run                                 -  uart_parser.u_props.P_B1_150
+     [  14] not_run                  (not_run)      -  uart_parser.u_props.P_B1_155
+     [  15] not_run                  (not_run)      -  uart_parser.u_props.P_B1_181
+     [  16] not_run                  (not_run)      -  uart_parser.u_props.P_B1_184
+     [  17] not_run                  (not_run)      -  uart_parser.u_props.P_B1_186
+     [  18] not_run                                 -  uart_parser.u_props.P_B1_195
+     [  19] not_run                  (not_run)      -  uart_parser.u_props.P_B1_28
+     [  20] not_run                  (not_run)      -  uart_parser.u_props.P_B1_30
+     [  21] not_run                                 -  uart_parser.u_props.P_B1_31
+     [  22] not_run                  (not_run)      -  uart_parser.u_props.P_B1_33
+     [  23] not_run                  (not_run)      -  uart_parser.u_props.P_B1_37
+     [  24] not_run                  (not_run)      -  uart_parser.u_props.P_B1_38
+     [  25] not_run                                 -  uart_parser.u_props.P_B1_39
+     [  26] not_run                                 -  uart_parser.u_props.P_B1_4
+     [  27] not_run                                 -  uart_parser.u_props.P_B1_40
+     [  28] not_run                  (not_run)      -  uart_parser.u_props.P_B1_42
+     [  29] not_run                  (not_run)      -  uart_parser.u_props.P_B1_43
+     [  30] not_run                  (not_run)      -  uart_parser.u_props.P_B1_46
+     [  31] not_run                                 -  uart_parser.u_props.P_B1_48
+     [  32] not_run                                 -  uart_parser.u_props.P_B1_5
+     [  33] not_run                                 -  uart_parser.u_props.P_B1_51
+     [  34] proven                                  -  uart_parser.u_props.P_B1_6
+     [  35] not_run                                 -  uart_parser.u_props.P_B1_7
+     [  36] not_run                  (not_run)      -  uart_parser.u_props.P_B1_73
+     [  37] not_run                  (not_run)      -  uart_parser.u_props.P_B1_8
+     [  38] not_run                  (not_run)      -  uart_parser.u_props.P_B1_82
+     [  39] not_run                                 -  uart_parser.u_props.P_B1_85
+     [  40] not_run                                 -  uart_parser.u_props.P_B1_89
+     [  41] not_run                  (not_run)      -  uart_parser.u_props.P_B1_9
+     [  42] not_run                                 -  uart_parser.u_props.P_B1_90
+     [  43] not_run                                 -  uart_parser.u_props.P_B1_92
+     [  44] not_run                  (not_run)      -  uart_parser.u_props.P_B1_99
+     [  45] not_run                                 -  uart_parser.u_props.P_B2_107
+     [  46] not_run                  (not_run)      -  uart_parser.u_props.P_B2_110
+     [  47] proven                                  -  uart_parser.u_props.P_B2_17
+     [  48] proven                                  -  uart_parser.u_props.P_B2_19
+     [  49] not_run                                 -  uart_parser.u_props.P_B2_21
+     [  50] not_run                                 -  uart_parser.u_props.P_B2_22
+     [  51] proven                                  -  uart_parser.u_props.P_B2_23
+     [  52] not_run                                 -  uart_parser.u_props.P_B2_24
+     [  53] not_run                  (not_run)      -  uart_parser.u_props.P_B2_31
+     [  54] proven                   (non_vacuous)  -  uart_parser.u_props.P_B2_33
+     [  55] not_run                                 -  uart_parser.u_props.P_B2_34
+     [  56] not_run                                 -  uart_parser.u_props.P_B2_35
+     [  57] not_run                                 -  uart_parser.u_props.P_B2_36
+     [  58] not_run                                 -  uart_parser.u_props.P_B2_4
+     [  59] not_run                  (not_run)      -  uart_parser.u_props.P_B2_52
+     [  60] not_run                                 -  uart_parser.u_props.P_B2_73
+     [  61] not_run                                 -  uart_parser.u_props.P_B2_77
+     [  62] not_run                  (not_run)      -  uart_parser.u_props.P_B2_84
+     [  63] not_run                                 -  uart_parser.u_props.P_B2_85
+     [  64] not_run                                 -  uart_parser.u_props.P_B2_88
+     [  65] not_run                                 -  uart_parser.u_props.P_B3_10
+     [  66] not_run                  (not_run)      -  uart_parser.u_props.P_B3_33
+     [  67] not_run                                 -  uart_parser.u_props.P_B3_60
+
+   > Cover
+     # Cover: 3
+     [   0] not_run                                 -  uart_parser.u_props.BinaryToTextStart
+     [  68] not_run                                 -  uart_parser.u_props.SANITY_AW16
+     [  69] not_run                                 -  uart_parser.u_props.TextToBinaryStart
+
+   > Constraint
+     # Constraint: 3
+     [   1] constrained              (not_run)      -  uart_parser.u_props.ENV_2
+     [   3] constrained              (not_run)      -  uart_parser.u_props.ENV_3_cause
+     [  70] constrained                             -  constant_70 - reset==0
+
+   > Disabled
+     # Disabled: 3
+     [   2] assume constrained       (not_run)      -  uart_parser.u_props.ENV_3_accept
+     [   4] assume constrained       (not_run)      -  uart_parser.u_props.ENV_3_finish
+     [   5] assume constrained       (not_run)      -  uart_parser.u_props.ENV_4

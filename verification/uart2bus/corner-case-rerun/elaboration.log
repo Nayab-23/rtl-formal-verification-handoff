@@ -1,0 +1,94 @@
+slang 12.2.0
+Top: uart2bus_top
+Bound checker: uart2bus_top.uart_parser1.sva_checker
+Errors: 0
+sva_package_uart2bus/rtl/baud_gen.v:39:22: warning: arithmetic between operands of different types ('reg[15:0]' and 'logic[11:0]') [-Warith-op-mismatch]
+                counter <= counter + baud_freq;
+                           ~~~~~~~ ^ ~~~~~~~~~
+in file included from corner_case_pipeline_rerun_2026-12-14/uart2bus/sva/checker.sv:352:
+corner_case_pipeline_rerun_2026-12-14/uart2bus/sva/protocol.svh:372:5: warning: sequence can never be matched [-Wseq-no-match]
+    IMMEDIATE_GRANT && int_read |=> read_done ##1 (read_done_s && read_data_s == $past(int_rd_data)));
+    ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+corner_case_pipeline_rerun_2026-12-14/uart2bus/sva/protocol.svh:372:5: note: expression is always false
+    IMMEDIATE_GRANT && int_read |=> read_done ##1 (read_done_s && read_data_s == $past(int_rd_data)));
+    ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+in file included from corner_case_pipeline_rerun_2026-12-14/uart2bus/sva/checker.sv:357:
+corner_case_pipeline_rerun_2026-12-14/uart2bus/sva/covers.svh:529:5: warning: sequence can never be matched [-Wseq-no-match]
+    IMMEDIATE_GRANT && int_read ##[1:$] (IMMEDIATE_GRANT && int_write));
+    ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+corner_case_pipeline_rerun_2026-12-14/uart2bus/sva/covers.svh:529:5: note: expression is always false
+    IMMEDIATE_GRANT && int_read ##[1:$] (IMMEDIATE_GRANT && int_write));
+    ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+corner_case_pipeline_rerun_2026-12-14/uart2bus/sva/covers.svh:1001:5: warning: sequence can never be matched [-Wseq-no-match]
+    IMMEDIATE_GRANT && int_read);
+    ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+corner_case_pipeline_rerun_2026-12-14/uart2bus/sva/covers.svh:1001:5: note: expression is always false
+    IMMEDIATE_GRANT && int_read);
+    ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+in file included from corner_case_pipeline_rerun_2026-12-14/uart2bus/sva/checker.sv:358:
+corner_case_pipeline_rerun_2026-12-14/uart2bus/sva/assumptions.svh:20:5: warning: sequence can never be matched [-Wseq-no-match]
+    ONE_RESET && !reset |=> !reset);
+    ^~~~~~~~~~~~~~~~~~~
+corner_case_pipeline_rerun_2026-12-14/uart2bus/sva/assumptions.svh:20:5: note: expression is always false
+    ONE_RESET && !reset |=> !reset);
+    ^~~~~~~~~~~~~~~~~~~
+corner_case_pipeline_rerun_2026-12-14/uart2bus/sva/assumptions.svh:26:5: warning: sequence can never be matched [-Wseq-no-match]
+    TX_AGENT && reset |-> !tx_busy);
+    ^~~~~~~~~~~~~~~~~
+corner_case_pipeline_rerun_2026-12-14/uart2bus/sva/assumptions.svh:26:5: note: expression is always false
+    TX_AGENT && reset |-> !tx_busy);
+    ^~~~~~~~~~~~~~~~~
+corner_case_pipeline_rerun_2026-12-14/uart2bus/sva/assumptions.svh:32:5: warning: sequence can never be matched [-Wseq-no-match]
+    TX_AGENT && !tx_busy |=> tx_busy == $past(new_tx_data));
+    ^~~~~~~~~~~~~~~~~~~~
+corner_case_pipeline_rerun_2026-12-14/uart2bus/sva/assumptions.svh:32:5: note: expression is always false
+    TX_AGENT && !tx_busy |=> tx_busy == $past(new_tx_data));
+    ^~~~~~~~~~~~~~~~~~~~
+corner_case_pipeline_rerun_2026-12-14/uart2bus/sva/assumptions.svh:38:5: warning: sequence can never be matched [-Wseq-no-match]
+    FAIR_GRANT && int_req |-> s_eventually int_gnt);
+    ^~~~~~~~~~~~~~~~~~~~~
+corner_case_pipeline_rerun_2026-12-14/uart2bus/sva/assumptions.svh:38:5: note: expression is always false
+    FAIR_GRANT && int_req |-> s_eventually int_gnt);
+    ^~~~~~~~~~~~~~~~~~~~~
+corner_case_pipeline_rerun_2026-12-14/uart2bus/sva/assumptions.svh:44:5: warning: sequence can never be matched [-Wseq-no-match]
+    FAIR_TX && tx_busy |-> s_eventually !tx_busy);
+    ^~~~~~~~~~~~~~~~~~
+corner_case_pipeline_rerun_2026-12-14/uart2bus/sva/assumptions.svh:44:5: note: expression is always false
+    FAIR_TX && tx_busy |-> s_eventually !tx_busy);
+    ^~~~~~~~~~~~~~~~~~
+corner_case_pipeline_rerun_2026-12-14/uart2bus/sva/assumptions.svh:50:5: warning: sequence can never be matched [-Wseq-no-match]
+    IMMEDIATE_GRANT |-> int_gnt);
+    ^~~~~~~~~~~~~~~
+corner_case_pipeline_rerun_2026-12-14/uart2bus/sva/assumptions.svh:50:5: note: expression is always false
+    IMMEDIATE_GRANT |-> int_gnt);
+    ^~~~~~~~~~~~~~~
+corner_case_pipeline_rerun_2026-12-14/uart2bus/sva/assumptions.svh:56:5: warning: sequence can never be matched [-Wseq-no-match]
+    BYTE_PULSES && new_rx_data |=> !new_rx_data);
+    ^~~~~~~~~~~~~~~~~~~~~~~~~~
+corner_case_pipeline_rerun_2026-12-14/uart2bus/sva/assumptions.svh:56:5: note: expression is always false
+    BYTE_PULSES && new_rx_data |=> !new_rx_data);
+    ^~~~~~~~~~~~~~~~~~~~~~~~~~
+corner_case_pipeline_rerun_2026-12-14/uart2bus/sva/assumptions.svh:62:5: warning: sequence can never be matched [-Wseq-no-match]
+    SERIAL_COMMANDS && stalled |-> !new_rx_data);
+    ^~~~~~~~~~~~~~~~~~~~~~~~~~
+corner_case_pipeline_rerun_2026-12-14/uart2bus/sva/assumptions.svh:62:5: note: expression is always false
+    SERIAL_COMMANDS && stalled |-> !new_rx_data);
+    ^~~~~~~~~~~~~~~~~~~~~~~~~~
+corner_case_pipeline_rerun_2026-12-14/uart2bus/sva/assumptions.svh:68:5: warning: sequence can never be matched [-Wseq-no-match]
+    SERIAL_TX && (tx_busy || new_tx_data || (binary && reading && read_flow && !complete)) |-> !new_rx_data);
+    ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+corner_case_pipeline_rerun_2026-12-14/uart2bus/sva/assumptions.svh:68:5: note: expression is always false
+    SERIAL_TX && (tx_busy || new_tx_data || (binary && reading && read_flow && !complete)) |-> !new_rx_data);
+    ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+corner_case_pipeline_rerun_2026-12-14/uart2bus/sva/assumptions.svh:74:5: warning: sequence can never be matched [-Wseq-no-match]
+    DEFINED_BINARY && options |-> valid_options);
+    ^~~~~~~~~~~~~~~~~~~~~~~~~
+corner_case_pipeline_rerun_2026-12-14/uart2bus/sva/assumptions.svh:74:5: note: expression is always false
+    DEFINED_BINARY && options |-> valid_options);
+    ^~~~~~~~~~~~~~~~~~~~~~~~~
+corner_case_pipeline_rerun_2026-12-14/uart2bus/sva/assumptions.svh:80:5: warning: sequence can never be matched [-Wseq-no-match]
+    NO_WRAP && length_byte && !hold_address |-> !overflow_address);
+    ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+corner_case_pipeline_rerun_2026-12-14/uart2bus/sva/assumptions.svh:80:5: note: expression is always false
+    NO_WRAP && length_byte && !hold_address |-> !overflow_address);
+    ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
